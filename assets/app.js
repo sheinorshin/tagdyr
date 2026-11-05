@@ -1,0 +1,517 @@
+/* «Тағдыр» — study site. One router, one set of delegated listeners, no timers or loops. */
+(function () {
+  'use strict';
+  var D = window.TD;
+  var main = document.getElementById('main');
+  var ROMAN = ['', 'I', 'II', 'III', 'IV'];
+  var CH = {};
+  D.chars.forEach(function (c) { CH[c.id] = c; });
+  var GROUP = {};
+  D.groups.forEach(function (g) { GROUP[g.id] = g; });
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pages(arr, single) {
+    if (single != null) arr = [single];
+    if (!arr || !arr.length) return '';
+    var a = arr.filter(function (v, i, s) { return typeof v === 'number' && s.indexOf(v) === i; }).sort(function (x, y) { return x - y; });
+    if (!a.length) return '';
+    var out = [], s = a[0], p = a[0];
+    for (var i = 1; i <= a.length; i++) {
+      var v = a[i];
+      if (v === p + 1) { p = v; continue; }
+      out.push(s === p ? String(s) : s + '–' + p);
+      s = p = v;
+    }
+    return '<span class="pg">' + out.join(', ') + '-б.</span>';
+  }
+  function partLink(n) { return n === 5 ? '#epilog' : '#bolim-' + n; }
+  function partName(n) { return n === 5 ? 'Эпилог' : ROMAN[n] + ' бөлім'; }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function icon(name) { return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + D.icons[name] + '</svg>'; }
+  var RIDGE = '<svg class="ridge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">' +
+    '<path d="M0 50 L70 41 L120 46 L190 24 L240 35 L310 13 L370 31 L430 21 L500 39 L585 15 L650 29 L735 7 L795 27 L870 18 L945 37 L1020 23 L1090 40 L1200 28" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' +
+    '<path d="M0 57 L90 50 L160 54 L260 42 L350 50 L470 40 L560 49 L690 37 L800 48 L900 41 L1010 51 L1110 45 L1200 52" fill="none" stroke="currentColor" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke"/></svg>';
+
+  /* ------------------------------------------------------------------ pages */
+  function home() {
+    var H = D.home;
+    var day = Math.floor(Date.now() / 864e5);
+    var deb = D.debates[day % D.debates.length];
+    var di = D.debates.indexOf(deb);
+    return '' +
+      '<section class="hero">' +
+      '<p class="kicker">Қабдеш Жұмаділов · тарихи роман</p>' +
+      '<h1 class="hero__title">Тағдыр</h1>' +
+      '<p class="lead">' + esc(H.lead) + '</p>' + RIDGE +
+      '<div class="row"><a class="btn" href="#bolimder">Оқиғамен танысу</a><a class="btn btn--ghost" href="#keyipkerler">Кейіпкерлер</a></div>' +
+      '<div class="facts">' + H.facts.map(function (f) { return '<div class="fact"><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div>'; }).join('') + '</div>' +
+      '</section>' +
+      '<div class="home-grid">' +
+      '<section class="sec read"><h2>Роман не туралы?</h2>' + H.about.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
+      '<p><a href="#shygarma">Шығарма туралы толығырақ →</a></p></section>' +
+      '<section class="sec"><h2>Демежанның жолы</h2><ol class="path">' + H.path.map(function (s) {
+        return '<li><b>' + esc(s[0]) + '</b><a href="' + partLink(s[2]) + '">' + esc(s[1]) + '<small>' + partName(s[2]) + '</small></a></li>';
+      }).join('') + '</ol></section>' +
+      '</div>' +
+      '<section class="sec"><h2>Бөлімдер</h2><div class="cards cards--2">' + partCards() + '</div></section>' +
+      '<section class="sec"><h2>Сайтта не бар?</h2><div class="cards cards--3">' + D.sections.map(function (s) {
+        return '<a class="card" href="#' + s[0] + '"><p class="card__k">' + esc(s[2]) + '</p><h3>' + esc(s[1]) + '</h3><p>' + esc(s[3]) + '</p></a>';
+      }).join('') + '</div></section>' +
+      '<section class="sec read"><h2>Талқыға бір сұрақ</h2><blockquote class="quoteday p' + deb.part + '"><p>' + esc(deb.q) + '</p>' +
+      '<a class="card__go" href="#talqy/d' + di + '">Дәлелдерді көру →</a></blockquote></section>';
+  }
+
+  function partCards() {
+    return D.parts.map(function (p) {
+      return '<a class="card partcard p' + p.n + '" href="#bolim-' + p.n + '"><p class="card__k">' + ROMAN[p.n] + ' бөлім · ' + esc(p.era) + '</p>' +
+        '<h3>«' + esc(p.name) + '»</h3><p>' + esc(p.teaser) + '</p><span class="card__go">' + p.pages[0] + '–' + p.pages[1] + '-беттер →</span></a>';
+    }).join('') +
+      '<a class="card partcard p5" href="#epilog"><p class="card__k">Эпилог · бес-алты жылдан кейін</p><h3>Эпилог</h3><p>' +
+      esc(D.epilogue.teaser) + '</p><span class="card__go">' + D.epilogue.pages[0] + '–' + D.epilogue.pages[1] + '-беттер →</span></a>';
+  }
+
+  function partsPage() {
+    return '<p class="kicker">Роман құрылымы</p><h1>Бөлімдер мен оқиғалар</h1>' +
+      '<p class="lead">Роман төрт бөлімнен тұрады, әр бөлімде он тарау; соңында эпилог. Әр бөлімнің қысқаша мазмұны, басты оқиғалары, тараулары мен кейіпкерлері.</p>' +
+      '<div class="cards cards--2" style="margin-top:18px">' + partCards() + '</div>';
+  }
+
+  function themeItem(t) {
+    var i = t.indexOf(':');
+    return i > 0 && i < 90 ? '<li><b>' + esc(t.slice(0, i)) + '.</b> ' + esc(t.slice(i + 1).trim()) + '</li>' : '<li>' + esc(t) + '</li>';
+  }
+
+  function partPage(n) {
+    var p = D.parts[n - 1];
+    var prev = n > 1 ? '<a href="#bolim-' + (n - 1) + '"><small>← Алдыңғы</small><b>' + ROMAN[n - 1] + '. «' + esc(D.parts[n - 2].name) + '»</b></a>' : '<span></span>';
+    var next = n < 4 ? '<a class="next" href="#bolim-' + (n + 1) + '"><small>Келесі →</small><b>' + ROMAN[n + 1] + '. «' + esc(D.parts[n].name) + '»</b></a>'
+      : '<a class="next" href="#epilog"><small>Келесі →</small><b>Эпилог</b></a>';
+    return '<div class="p' + n + '">' +
+      '<nav class="crumbs" aria-label="Жол"><a href="#bolimder">Бөлімдер</a><span>›</span><span>' + ROMAN[n] + ' бөлім</span></nav>' +
+      '<header class="band"><p class="band__k">' + ROMAN[n] + ' бөлім</p><h1>«' + esc(p.name) + '»</h1>' +
+      '<div class="band__meta"><span>' + p.pages[0] + '–' + p.pages[1] + '-беттер</span><span>' + esc(p.era) + '</span><span>10 тарау</span></div></header>' +
+      '<div class="two"><div>' +
+      '<section class="sec read"><h2>Қысқаша мазмұны</h2><p>' + esc(p.summary) + '</p><p class="note"><b>Уақыты.</b> ' + esc(p.time) + '</p></section>' +
+      '<section class="sec" id="events"><h2>Басты оқиғалар</h2><ol class="timeline">' + p.events.map(function (e, i) {
+        return '<li id="e' + i + '">' + (e.when ? '<span class="when">' + esc(e.when) + '</span>' : '') + '<h3>' + esc(e.title) + '</h3><p>' + esc(e.text) + ' ' + pages(e.pages) + '</p></li>';
+      }).join('') + '</ol></section>' +
+      '<section class="sec" id="chapters"><h2>Тараулар</h2>' + p.chapters.map(function (c, i) {
+        return '<details class="acc" id="ch' + i + '"><summary><span class="rn">' + c.n + '</span>' + esc(c.label) +
+          '<small>' + c.pages[0] + '–' + c.pages[1] + '-беттер</small></summary><div class="acc__b"><p>' + esc(c.summary) + '</p><ul>' +
+          c.events.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></details>';
+      }).join('') + '</section>' +
+      '</div><aside class="side">' +
+      '<section class="card"><h3>Тақырыптары</h3><ul class="themes">' + p.themes.map(themeItem).join('') + '</ul></section>' +
+      '<section class="card"><h3>Бөлімдегі кейіпкерлер</h3><ul class="clist">' + p.chars.map(function (id) {
+        return '<li><a href="#k-' + id + '">' + esc(CH[id].name) + '</a></li>';
+      }).join('') + '</ul></section>' +
+      '<section class="card"><h3>Талқы мен тест</h3><p>Осы бөлім бойынша пікірталас сұрақтары мен 8 сұрақтық тест.</p><div class="row">' +
+      '<a class="btn btn--ghost" href="#talqy/p' + n + '">Талқы</a><a class="btn btn--ghost" href="#test/p' + n + '">Тест</a></div></section>' +
+      '</aside></div>' +
+      '<nav class="pager" aria-label="Бөлімдер">' + prev + next + '</nav></div>';
+  }
+
+  function epiloguePage() {
+    var e = D.epilogue;
+    return '<div class="p5">' +
+      '<nav class="crumbs" aria-label="Жол"><a href="#bolimder">Бөлімдер</a><span>›</span><span>Эпилог</span></nav>' +
+      '<header class="band"><p class="band__k">Эпилог</p><h1>Бес-алты жылдан кейін</h1>' +
+      '<div class="band__meta"><span>' + e.pages[0] + '–' + e.pages[1] + '-беттер</span><span>Цин әулеті құлағаннан кейін</span></div></header>' +
+      '<section class="sec read"><h2>Қысқаша мазмұны</h2><p>' + esc(e.summary) + '</p></section>' +
+      '<section class="sec read"><h2>Оқиғалар</h2><ol class="timeline">' + e.events.map(function (x) { return '<li><p>' + esc(x) + '</p></li>'; }).join('') + '</ol></section>' +
+      '<section class="sec"><h2>Кейіпкерлердің тағдыры</h2><div class="cards cards--2">' + e.fates.map(function (f) {
+        var t = f.id ? '<a href="#k-' + f.id + '">' + esc(f.name) + '</a>' : esc(f.name);
+        return '<article class="card"><h3>' + t + '</h3><p>' + esc(f.fate) + '</p></article>';
+      }).join('') + '</div></section>' +
+      '<nav class="pager" aria-label="Бөлімдер"><a href="#bolim-4"><small>← Алдыңғы</small><b>IV. «' + esc(D.parts[3].name) + '»</b></a><a class="next" href="#talqy"><small>Ары қарай →</small><b>Талқылау клубы</b></a></nav></div>';
+  }
+
+  /* ---- characters ---- */
+  function pdots(c) {
+    return '<span class="pcard__parts">' + Object.keys(c.parts).map(function (k) { return '<span class="pdot p' + k + '">' + ROMAN[k] + '</span>'; }).join('') + '</span>';
+  }
+  function charsPage(sub) {
+    var active = GROUP[sub] ? sub : 'all';
+    return '<p class="kicker">Романдағы адамдар</p><h1>Кейіпкерлер</h1>' +
+      '<p class="lead">' + esc(D.charsIntro) + '</p>' +
+      '<div class="field" role="search" style="margin:16px 0 12px">' + icon('search') +
+      '<input id="cq" type="search" placeholder="Кейіпкерді іздеу" aria-label="Кейіпкер іздеу" autocomplete="off"></div>' +
+      '<div class="subnav" role="toolbar" aria-label="Топтар"><button class="chip" data-g="all" aria-pressed="' + (active === 'all') + '">Барлығы</button>' +
+      D.groups.map(function (g) { return '<button class="chip" data-g="' + g.id + '" aria-pressed="' + (active === g.id) + '">' + esc(g.name) + '</button>'; }).join('') + '</div>' +
+      '<div class="groups" id="groups">' + D.groups.map(function (g) {
+        var list = D.chars.filter(function (c) { return c.group === g.id; });
+        return '<section class="grp" data-grp="' + g.id + '"' + (active !== 'all' && active !== g.id ? ' hidden' : '') + '>' +
+          '<div class="ghead"><h2>' + esc(g.name) + '</h2><p>' + esc(g.desc) + '</p></div><div class="pgrid">' + list.map(function (c) {
+            return '<a class="pcard" href="#k-' + c.id + '" data-s="' + esc(c.s) + '"><span class="pcard__top"><span class="pcard__name">' + esc(c.name) + '</span>' +
+              (c.hist ? '<span class="badge">Тарихи тұлға</span>' : '') + '</span><span class="pcard__role">' + esc(c.short) + '</span>' + pdots(c) + '</a>';
+          }).join('') + '</div></section>';
+      }).join('') + '</div><p class="empty" id="cempty" hidden>Ештеңе табылмады.</p>' +
+      '<p class="note" style="margin-top:22px"><span class="badge">Тарихи тұлға</span> — ' + esc(D.histNote) + '</p>';
+  }
+
+  function linkRelation(r) {
+    // link a relation that starts with a known character name (e.g. «Бибінің күйеуі»)
+    for (var i = 0; i < D.namesByLen.length; i++) {
+      var n = D.namesByLen[i];
+      if (r.indexOf(n[0]) === 0 && n[1] !== currentChar) return '<a href="#k-' + n[1] + '">' + esc(n[0]) + '</a>' + esc(r.slice(n[0].length));
+    }
+    return esc(r);
+  }
+  var currentChar = null;
+  function charPage(id) {
+    var c = CH[id];
+    if (!c) return null;
+    currentChar = id;
+    var g = GROUP[c.group];
+    var keys = Object.keys(c.parts);
+    var same = D.chars.filter(function (x) { return x.group === c.group && x.id !== id; });
+    var idx = D.chars.indexOf(c);
+    var prev = D.chars[idx - 1], next = D.chars[idx + 1];
+    var html = '<nav class="crumbs" aria-label="Жол"><a href="#keyipkerler">Кейіпкерлер</a><span>›</span><a href="#keyipkerler/' + g.id + '">' + esc(g.name) + '</a></nav>' +
+      '<div class="two"><article>' +
+      '<p class="kicker">' + esc(g.name) + '</p><h1>' + esc(c.name) + '</h1>' +
+      (c.hist ? '<p><span class="badge">Тарихи тұлға</span></p>' : '') +
+      '<dl class="meta">' +
+      (c.aliases.length ? '<dt>Басқа атаулары</dt><dd>' + c.aliases.map(esc).join(', ') + '</dd>' : '') +
+      (c.clan ? '<dt>Тегі, руы</dt><dd>' + esc(c.clan) + '</dd>' : '') +
+      (c.positions.length ? '<dt>Лауазымы</dt><dd>' + c.positions.map(esc).join(' → ') + '</dd>' : '') +
+      '<dt>Бөлімдер</dt><dd>' + keys.map(function (k) { return '<a href="#bolim-' + k + '">' + ROMAN[k] + '</a>'; }).join(', ') + (c.first < 9999 ? ' · алғаш ' + c.first + '-бетте' : '') + '</dd>' +
+      '</dl>' +
+      (c.portrait ? '<p class="portrait">' + esc(c.portrait) + '</p>' : '') +
+      '<section class="sec"><h2>Бөлім бойынша</h2>' + keys.map(function (k) {
+        var p = c.parts[k];
+        return '<div class="arc p' + k + '"><h3><a href="#bolim-' + k + '">' + ROMAN[k] + ' бөлім · «' + esc(D.parts[k - 1].name) + '»</a></h3>' +
+          (p.role ? '<p><i>' + esc(p.role) + '</i></p>' : '') + (p.actions ? '<p>' + esc(p.actions) + '</p>' : '') +
+          (p.end ? '<p class="end"><b>Бөлім соңында</b>' + esc(p.end) + '</p>' : '') + '</div>';
+      }).join('') + '</section>' +
+      (c.quotes.length ? '<section class="sec"><h2>Романнан үзінді</h2>' + c.quotes.map(function (q) {
+        return '<blockquote class="q"><p>«' + esc(q.t) + '»</p><footer>' + ROMAN[q.part] + ' бөлім, ' + q.p + '-бет</footer></blockquote>';
+      }).join('') + '</section>' : '') +
+      '</article><aside class="side">' +
+      (c.traits.length ? '<section class="card"><h3>Мінезі</h3><ul class="traits">' + c.traits.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></section>' : '') +
+      (c.relations.length ? '<section class="card"><h3>Байланыстары</h3><ul>' + c.relations.map(function (r) { return '<li>' + linkRelation(r) + '</li>'; }).join('') + '</ul></section>' : '') +
+      (same.length ? '<section class="card"><h3>' + esc(g.name) + '</h3><ul class="clist">' + same.map(function (x) {
+        return '<li><a href="#k-' + x.id + '">' + esc(x.name) + '</a></li>';
+      }).join('') + '</ul></section>' : '') +
+      '</aside></div>' +
+      '<nav class="pager" aria-label="Кейіпкерлер">' +
+      (prev ? '<a href="#k-' + prev.id + '"><small>← Алдыңғы</small><b>' + esc(prev.name) + '</b></a>' : '<span></span>') +
+      (next ? '<a class="next" href="#k-' + next.id + '"><small>Келесі →</small><b>' + esc(next.name) + '</b></a>' : '<span></span>') + '</nav>';
+    return html;
+  }
+
+  /* ---- static pages ---- */
+  function aboutPage() {
+    return '<div class="read"><p class="kicker">Шығарма туралы</p><h1>«Тағдыр» романы</h1>' +
+      '<dl class="meta">' + D.about.facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' +
+      D.about.html + '</div>';
+  }
+  function authorPage() {
+    var A = D.author;
+    return '<div class="read"><p class="kicker">Автор</p><h1>Қабдеш Жұмаділов</h1>' +
+      '<p class="lead">1936–2021. Жазушы, Қазақстанның халық жазушысы, Абай атындағы мемлекеттік сыйлықтың иегері.</p>' + A.html +
+      '<section class="sec"><h2>Шығармалары</h2><div class="tablewrap"><table class="t"><thead><tr><th>Жылы</th><th>Шығарма</th><th>Түрі</th></tr></thead><tbody>' +
+      A.works.map(function (w) { return '<tr><td>' + (esc(w[0]) || '—') + '</td><td><b>' + esc(w[1]) + '</b></td><td>' + esc(w[2]) + '</td></tr>'; }).join('') +
+      '</tbody></table></div></section>' +
+      '<section class="sec"><h2>Марапаттары</h2><ul>' + A.awards.map(function (a) { return '<li>' + (a[0] ? '<b>' + esc(a[0]) + '</b> — ' : '') + esc(a[1]) + '</li>'; }).join('') + '</ul></section>' +
+      '<section class="sec"><h2>Дереккөздер</h2><ul class="note">' + D.sources.slice(0, 3).map(function (s) {
+        return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>';
+      }).join('') + '<li>«Тағдыр» романының түсініктері (593–595-б.), жазған Арман Жұмаділов</li></ul></section></div>';
+  }
+  function historyPage() {
+    return '<p class="kicker">Тарих пен өлке</p><h1>Тарбағатай, шекара және Цин билігі</h1>' +
+      '<p class="lead">' + D.history.intro + '</p>' +
+      '<nav class="subnav" aria-label="Тараулар">' + D.history.nav.map(function (n) { return '<a class="chip" href="' + n[0] + '">' + esc(n[1]) + '</a>'; }).join('') + '</nav>' +
+      '<div class="read">' + D.history.html + '</div>' +
+      '<section class="sec read"><h2>Дереккөздер</h2><ul class="note">' + D.sources.slice(3).map(function (s) {
+        return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>';
+      }).join('') + '<li>Қабдеш Жұмаділов. «Тағдыр» (бет нөмірлері мәтінде)</li></ul></section>';
+  }
+  function mapPage() {
+    var M = D.map;
+    return '<p class="kicker">Карта</p><h1>Роман өлкесі</h1><p class="lead">' + esc(M.intro) + '</p>' +
+      '<figure class="map" role="group" aria-label="Тарбағатай өңірінің сызба картасы">' + M.svg + '</figure>' +
+      '<p class="legend"><span><i></i>1881–1884 жылдардағы шекара (шамамен)</span><span><i class="c"></i>қала, бекініс</span><span><i class="w"></i>көл</span><span><i class="m"></i>тау жотасы</span></p>' +
+      '<section class="sec"><h2>Романдағы сандар</h2><div class="nums">' + M.numbers.map(function (n) {
+        return '<div class="num"><b>' + esc(n[0]) + '</b><span>' + esc(n[1]) + '</span><small>' + esc(n[2]) + ' · ' + n[3] + '-б.</small></div>';
+      }).join('') + '</div></section>' +
+      '<section class="sec plist"><h2>Романдағы жерлер</h2><p class="note">' + D.places.length + ' атау. Әр жердің романда қалай суреттелетіні — бөлім бойынша.</p>' +
+      D.places.map(function (p, i) {
+        return '<details class="acc" id="pl' + i + '"><summary>' + esc(p.name) + (p.alt.length ? '<small>' + p.alt.map(esc).join(' · ') + '</small>' : '') +
+          '<small>' + p.items.map(function (x) { return ROMAN[x.part]; }).filter(function (v, j, s) { return s.indexOf(v) === j; }).join(', ') + ' бөлім</small></summary><div class="acc__b">' +
+          p.items.map(function (x) { return '<p class="pi"><b>' + ROMAN[x.part] + '.</b> ' + esc(x.what) + ' ' + pages(x.pages) + '</p>'; }).join('') + '</div></details>';
+      }).join('') + '</section>';
+  }
+
+  /* ---- debates ---- */
+  function debatesPage(sub) {
+    var pf = /^p[1-4]$/.test(sub || '') ? +sub[1] : 0;
+    return '<p class="kicker">Оқырмандар клубы</p><h1>Талқылау клубы</h1><p class="lead">' + esc(D.talqy.intro) + '</p>' +
+      '<details class="acc" style="max-width:var(--read);margin:14px 0 18px"><summary>Талқылауды қалай өткізуге болады?</summary><div class="acc__b"><ol class="howto">' +
+      D.talqy.howto.map(function (h) { return '<li>' + esc(h) + '</li>'; }).join('') + '</ol></div></details>' +
+      '<div class="subnav" role="toolbar" aria-label="Бөлімдер бойынша сүзгі"><button class="chip" data-dp="0" aria-pressed="' + (pf === 0) + '">Барлығы</button>' +
+      [1, 2, 3, 4].map(function (n) { return '<button class="chip" data-dp="' + n + '" aria-pressed="' + (pf === n) + '">' + ROMAN[n] + ' бөлім</button>'; }).join('') + '</div>' +
+      '<div class="read" id="debs">' + D.debates.map(function (d, i) {
+        return '<article class="deb p' + d.part + '" id="d' + i + '" data-part="' + d.part + '"' + (pf && pf !== d.part ? ' hidden' : '') + '>' +
+          '<p class="deb__k">' + ROMAN[d.part] + ' бөлім · ' + pages(d.pages) + '</p><h3>' + esc(d.q) + '</h3>' +
+          '<details><summary>Дәлелдерді ашу</summary><div class="args"><div class="y"><h4>Иә</h4><ul>' +
+          d.yes.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div><div class="n"><h4>Жоқ</h4><ul>' +
+          d.no.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div></div></details></article>';
+      }).join('') + '</div>';
+  }
+
+  /* ---- glossary ---- */
+  function glossaryPage() {
+    var html = '', last = '';
+    D.terms.forEach(function (t, i) {
+      var L = t.t.replace(/^[«"]/, '').charAt(0).toUpperCase();
+      if (L !== last) { html += (last ? '</dl>' : '') + '<h2 class="gl__letter" data-l="' + L + '">' + L + '</h2><dl class="gl">'; last = L; }
+      html += '<div class="gl__item" id="t' + i + '" data-s="' + esc((t.t + ' ' + t.alt.join(' ') + ' ' + t.m).toLowerCase()) + '"><dt>' + esc(t.t) +
+        (t.alt.length ? '<small>' + t.alt.map(esc).join(', ') + '</small>' : '') + '</dt><dd>' + esc(t.m) + ' ' + pages(t.pages) + '</dd></div>';
+    });
+    return '<p class="kicker">Сөздік</p><h1>Тарихи атаулар мен сөздер</h1><p class="lead">' + esc(D.sozdikIntro) + '</p>' +
+      '<div class="field" role="search" style="margin:16px 0 6px">' + icon('search') +
+      '<input id="gq" type="search" placeholder="Сөзді іздеу" aria-label="Сөздіктен іздеу" autocomplete="off"></div>' +
+      '<div class="read" id="gl">' + html + '</dl></div><p class="empty" id="gempty" hidden>Ештеңе табылмады.</p>';
+  }
+
+  /* ---- quiz ---- */
+  var Q = null;
+  function quizStart(kind) {
+    var pool = D.quiz.map(function (q, i) { return i; });
+    if (/^p[1-4]$/.test(kind)) pool = pool.filter(function (i) { return D.quiz[i].part === +kind[1]; });
+    pool = shuffle(pool);
+    if (kind === 'mix') pool = pool.slice(0, 10);
+    Q = { kind: kind, items: pool, i: 0, score: 0, wrong: [], answered: false, opts: null };
+  }
+  function quizLabel(kind) { return kind === 'mix' ? 'Аралас тест' : kind === 'all' ? 'Толық тест' : ROMAN[+kind[1]] + ' бөлім бойынша тест'; }
+  function quizPage(sub) {
+    if (/^(p[1-4]|mix|all)$/.test(sub || '')) { quizStart(sub); return quizView(); }
+    Q = null;
+    return '<div class="quiz"><p class="kicker">Тест</p><h1>Роман бойынша тест</h1><p class="lead">' + esc(D.testIntro) + '</p>' +
+      '<div class="cards" style="margin-top:16px">' +
+      '<button class="card opt" data-q="mix"><b>Аралас 10 сұрақ</b><br><span class="note">Барлық бөлімнен кездейсоқ іріктелген</span></button>' +
+      [1, 2, 3, 4].map(function (n) {
+        return '<button class="card opt" data-q="p' + n + '"><b>' + ROMAN[n] + ' бөлім · «' + esc(D.parts[n - 1].name) + '»</b><br><span class="note">8 сұрақ</span></button>';
+      }).join('') +
+      '<button class="card opt" data-q="all"><b>Толық тест</b><br><span class="note">' + D.quiz.length + ' сұрақтың бәрі</span></button></div></div>';
+  }
+  function quizView() {
+    if (Q.i >= Q.items.length) return quizEnd();
+    var q = D.quiz[Q.items[Q.i]];
+    Q.opts = shuffle([q.a].concat(q.wrong));
+    Q.answered = false;
+    var w = Math.round(Q.i / Q.items.length * 100);
+    return '<div class="quiz"><p class="kicker">' + esc(quizLabel(Q.kind)) + '</p>' +
+      '<div class="qmeta"><span>Сұрақ ' + (Q.i + 1) + ' / ' + Q.items.length + '</span><span>' + ROMAN[q.part] + ' бөлім</span></div>' +
+      '<div class="qbar" aria-hidden="true"><i style="--w:' + w + '%"></i></div>' +
+      '<h1 class="qq">' + esc(q.q) + '</h1><div class="opts" role="group" aria-label="Жауап нұсқалары">' + Q.opts.map(function (o, i) {
+        return '<button class="opt" data-a="' + i + '">' + esc(o) + '</button>';
+      }).join('') + '</div><p class="qfb" id="qfb" aria-live="polite"></p>' +
+      '<div class="row"><button class="btn" id="qnext" data-qnext hidden>' + (Q.i + 1 < Q.items.length ? 'Келесі сұрақ' : 'Нәтижені көру') + '</button>' +
+      '<a class="btn btn--ghost" href="#test">Тесттен шығу</a></div></div>';
+  }
+  function quizAnswer(btn) {
+    if (!Q || Q.answered) return;
+    Q.answered = true;
+    var q = D.quiz[Q.items[Q.i]];
+    var chosen = Q.opts[+btn.getAttribute('data-a')];
+    var ok = chosen === q.a;
+    if (ok) Q.score++; else Q.wrong.push({ q: q, chosen: chosen });
+    main.querySelectorAll('.opts .opt').forEach(function (b) {
+      b.disabled = true;
+      var v = Q.opts[+b.getAttribute('data-a')];
+      if (v === q.a) b.classList.add('ok'); else if (b === btn) b.classList.add('bad');
+    });
+    document.getElementById('qfb').innerHTML = (ok ? '<b style="color:var(--yes)">Дұрыс!</b>' : '<b style="color:var(--no)">Қате.</b> Дұрыс жауабы: ' + esc(q.a) + '.') +
+      (q.page ? ' Кітапта: ' + q.page + '-бет.' : '');
+    var nb = document.getElementById('qnext');
+    nb.hidden = false; nb.focus({ preventScroll: true });
+  }
+  function quizEnd() {
+    var n = Q.items.length, s = Q.score, pct = s / n;
+    var msg = pct === 1 ? 'Керемет! Роман жақсы есіңізде.' : pct >= .7 ? 'Жақсы нәтиже! Бірнеше жерін қайта қарап шығуға болады.'
+      : pct >= .4 ? 'Жаман емес. Бөлімдердің мазмұнын тағы бір оқып шығыңыз.' : 'Бөлімдердің қысқаша мазмұнын оқып, қайта көріңіз.';
+    return '<div class="quiz"><p class="kicker">' + esc(quizLabel(Q.kind)) + '</p><h1>Нәтиже</h1><p class="score">' + s + ' / ' + n + '</p><p class="lead">' + msg + '</p>' +
+      '<div class="row"><button class="btn" data-q="' + Q.kind + '">Қайта бастау</button><a class="btn btn--ghost" href="#test">Басқа тест</a></div>' +
+      (Q.wrong.length ? '<h2 style="margin-top:28px">Қате жауаптар</h2><ul class="review">' + Q.wrong.map(function (w) {
+        return '<li><b>' + esc(w.q.q) + '</b>Сіздің жауабыңыз: ' + esc(w.chosen) + '<br>Дұрысы: <b style="display:inline">' + esc(w.q.a) + '</b>' +
+          (w.q.page ? ' · <a href="#bolim-' + w.q.part + '">' + ROMAN[w.q.part] + ' бөлім</a>, ' + w.q.page + '-бет' : '') + '</li>';
+      }).join('') + '</ul>' : '') + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ search */
+  var IDX = null;
+  function buildIndex() {
+    IDX = [];
+    function add(type, title, text, href) { IDX.push({ type: type, title: title, text: text, href: href, s: (title + ' ' + text).toLowerCase() }); }
+    D.chars.forEach(function (c) { add('Кейіпкер', c.name, c.aliases.join(', ') + (c.aliases.length ? ' · ' : '') + c.short, '#k-' + c.id); });
+    D.terms.forEach(function (t, i) { add('Сөздік', t.t, t.m, '#sozdik/t' + i); });
+    D.places.forEach(function (p, i) { add('Жер', p.name, p.items[0].what, '#karta/pl' + i); });
+    D.parts.forEach(function (p) {
+      p.events.forEach(function (e, i) { add(ROMAN[p.n] + ' бөлім · оқиға', e.title, e.text, '#bolim-' + p.n + '/e' + i); });
+      p.chapters.forEach(function (c, i) { add(ROMAN[p.n] + ' бөлім · ' + c.n + ' тарау', c.label, c.summary, '#bolim-' + p.n + '/ch' + i); });
+    });
+    D.debates.forEach(function (d, i) { add('Талқы', d.q, '', '#talqy/d' + i); });
+    D.extraIndex.forEach(function (x) { add(x[0], x[1], x[2], x[3]); });
+  }
+  function runSearch(q) {
+    var box = document.getElementById('sr');
+    q = q.trim().toLowerCase();
+    if (q.length < 2) { box.innerHTML = '<p class="search__hint">Кемінде екі әріп жазыңыз: кейіпкер, сөз, жер атауы немесе оқиға.</p>'; return; }
+    if (!IDX) buildIndex();
+    var words = q.split(/\s+/);
+    var hits = IDX.filter(function (x) { return words.every(function (w) { return x.s.indexOf(w) !== -1; }); });
+    hits.sort(function (a, b) { return (b.title.toLowerCase().indexOf(q) === 0) - (a.title.toLowerCase().indexOf(q) === 0); });
+    box.innerHTML = hits.length ? hits.slice(0, 40).map(function (x) {
+      return '<a class="sres" href="' + x.href + '"><small>' + esc(x.type) + '</small><b>' + esc(x.title) + '</b>' + (x.text ? '<span>' + esc(x.text) + '</span>' : '') + '</a>';
+    }).join('') + (hits.length > 40 ? '<p class="search__hint">Тағы ' + (hits.length - 40) + ' нәтиже бар — сұрауды нақтылаңыз.</p>' : '')
+      : '<p class="search__hint">Ештеңе табылмады.</p>';
+  }
+  var lastFocus = null;
+  function openLayer(id) {
+    lastFocus = document.activeElement;
+    var el = document.getElementById(id);
+    el.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    if (id === 'search') { var inp = document.getElementById('sq'); inp.focus(); runSearch(inp.value); }
+    else { var f = el.querySelector('a,button'); if (f) f.focus(); }
+  }
+  function closeLayers() {
+    ['search', 'sheet'].forEach(function (id) { document.getElementById(id).hidden = true; });
+    document.documentElement.style.overflow = '';
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) { } }
+  }
+
+  /* ------------------------------------------------------------------ router */
+  var TITLES = { '': 'Басты бет', shygarma: 'Шығарма туралы', bolimder: 'Бөлімдер', epilog: 'Эпилог', keyipkerler: 'Кейіпкерлер', avtor: 'Автор',
+    tarih: 'Тарих пен өлке', karta: 'Карта', talqy: 'Талқылау клубы', sozdik: 'Сөздік', test: 'Тест' };
+  var NAVKEY = { epilog: 'bolimder' };
+  function route() {
+    var h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
+    var parts = h.split('/');
+    var r = parts[0], sub = parts[1] || '';
+    var html = null, title = TITLES[r], navKey = NAVKEY[r] || r;
+    var m;
+    if (r === '') html = home();
+    else if (r === 'shygarma') html = aboutPage();
+    else if (r === 'bolimder') html = partsPage();
+    else if ((m = /^bolim-([1-4])$/.exec(r))) { html = partPage(+m[1]); title = ROMAN[+m[1]] + ' бөлім · «' + D.parts[+m[1] - 1].name + '»'; navKey = 'bolimder'; }
+    else if (r === 'epilog') html = epiloguePage();
+    else if (r === 'keyipkerler') html = charsPage(sub);
+    else if (r.indexOf('k-') === 0 && CH[r.slice(2)]) { html = charPage(r.slice(2)); title = CH[r.slice(2)].name; navKey = 'keyipkerler'; }
+    else if (r === 'avtor') html = authorPage();
+    else if (r === 'tarih') html = historyPage();
+    else if (r === 'karta') html = mapPage();
+    else if (r === 'talqy') html = debatesPage(sub);
+    else if (r === 'sozdik') html = glossaryPage();
+    else if (r === 'test') html = quizPage(sub);
+    if (html == null) { html = home(); title = TITLES['']; navKey = ''; }
+    closeLayers();
+    main.innerHTML = html;
+    main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
+    document.title = (r === '' ? '«Тағдыр» — Қабдеш Жұмаділов романы' : title + ' — «Тағдыр»');
+    document.querySelectorAll('[data-r]').forEach(function (a) {
+      if (a.getAttribute('data-r') === (navKey || 'home')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var moreOn = ['', 'bolimder', 'keyipkerler', 'talqy'].indexOf(navKey) === -1;
+    var mb = document.getElementById('morebtn');
+    if (mb) mb.classList.toggle('on', moreOn);
+    scrollToSub(sub);
+    try { main.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function scrollToSub(sub) {
+    var el = sub && /^[a-z0-9-]+$/i.test(sub) ? document.getElementById(sub) : null;
+    if (!el) { window.scrollTo(0, 0); return; }
+    if (el.tagName === 'DETAILS') el.open = true;
+    var d = el.querySelector('details'); if (d && el.classList.contains('deb')) d.open = true;
+    if (el.classList.contains('gl__item')) el.classList.add('hl');
+    el.scrollIntoView({ block: 'start' });
+  }
+
+  /* ------------------------------------------------------------------ delegated events */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('a,button');
+    if (!t) { if (e.target.classList && (e.target.id === 'sheet' || e.target.id === 'search')) closeLayers(); return; }
+    if (t.hasAttribute('data-open-search')) { e.preventDefault(); openLayer('search'); return; }
+    if (t.hasAttribute('data-open-sheet')) { e.preventDefault(); openLayer('sheet'); return; }
+    if (t.hasAttribute('data-close')) { e.preventDefault(); closeLayers(); return; }
+    if (t.hasAttribute('data-theme-toggle')) { toggleTheme(); return; }
+    if (t.hasAttribute('data-q')) { quizStart(t.getAttribute('data-q')); main.innerHTML = quizView(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-a')) { quizAnswer(t); return; }
+    if (t.hasAttribute('data-qnext')) { Q.i++; main.innerHTML = quizView(); window.scrollTo(0, 0); var f = main.querySelector('.opt'); if (f) f.focus({ preventScroll: true }); return; }
+    if (t.hasAttribute('data-g')) { filterGroup(t.getAttribute('data-g')); return; }
+    if (t.hasAttribute('data-dp')) { filterDebates(+t.getAttribute('data-dp')); return; }
+    if (t.tagName === 'A') {
+      var href = t.getAttribute('href') || '';
+      if (href.charAt(0) === '#' && href === location.hash) { e.preventDefault(); route(); }
+      else if (href.charAt(0) === '#') closeLayers();
+    }
+  });
+  document.addEventListener('input', function (e) {
+    var id = e.target.id;
+    if (id === 'sq') runSearch(e.target.value);
+    else if (id === 'cq') filterChars(e.target.value);
+    else if (id === 'gq') filterGlossary(e.target.value);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeLayers();
+    else if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); openLayer('search'); }
+  });
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG') { var f = t.closest('figure'); if (f) f.classList.add('fail'); }
+  }, true);
+  window.addEventListener('hashchange', route);
+
+  function filterGroup(g) {
+    main.querySelectorAll('[data-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-g') === g)); });
+    var inp = document.getElementById('cq'); if (inp) inp.value = '';
+    main.querySelectorAll('.grp').forEach(function (s) { s.hidden = g !== 'all' && s.getAttribute('data-grp') !== g; s.querySelectorAll('.pcard').forEach(function (c) { c.hidden = false; }); });
+    document.getElementById('cempty').hidden = true;
+  }
+  function filterChars(q) {
+    q = q.trim().toLowerCase();
+    var any = false;
+    if (q) main.querySelectorAll('[data-g]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-g') === 'all')); });
+    main.querySelectorAll('.grp').forEach(function (s) {
+      var vis = 0;
+      s.querySelectorAll('.pcard').forEach(function (c) { var ok = !q || c.getAttribute('data-s').indexOf(q) !== -1; c.hidden = !ok; if (ok) vis++; });
+      s.hidden = vis === 0; if (vis) any = true;
+    });
+    document.getElementById('cempty').hidden = any;
+  }
+  function filterGlossary(q) {
+    q = q.trim().toLowerCase();
+    var any = false;
+    main.querySelectorAll('.gl__item').forEach(function (it) { var ok = !q || it.getAttribute('data-s').indexOf(q) !== -1; it.hidden = !ok; if (ok) any = true; it.classList.remove('hl'); });
+    main.querySelectorAll('.gl').forEach(function (dl) {
+      var vis = dl.querySelector('.gl__item:not([hidden])');
+      dl.hidden = !vis; dl.previousElementSibling.hidden = !vis;
+    });
+    document.getElementById('gempty').hidden = any;
+  }
+  function filterDebates(n) {
+    main.querySelectorAll('[data-dp]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-dp') === n)); });
+    main.querySelectorAll('.deb').forEach(function (d) { d.hidden = n && +d.getAttribute('data-part') !== n; });
+  }
+  function toggleTheme() {
+    var root = document.documentElement;
+    var cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    var nxt = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', nxt);
+    try { localStorage.setItem('tagdyr-theme', nxt); } catch (e) { }
+    var m = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (m) m.setAttribute('content', nxt === 'dark' ? '#14120F' : '#F4EEE3');
+  }
+
+  route();
+})();
