@@ -7,15 +7,11 @@
 html.kzg-locked,html.kzg-locked body{overflow:hidden!important}
 html.kzg-locked body{visibility:hidden}
 #kzg{visibility:visible;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:#0f1c17;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eef1ea}
-#kzg form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
-#kzg h1{margin:0 0 4px!important;font:600 22px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.01em!important;color:#eef1ea!important;text-transform:none!important}
-#kzg input{font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(238,241,234,.25);background:rgba(238,241,234,.06);color:inherit;outline:none}
+#kzg form{width:100%;max-width:300px}
+#kzg input{box-sizing:border-box;width:100%;text-align:center;letter-spacing:.15em;font:inherit;font-size:16px;padding:12px 14px;transition:border-color .2s,background .2s;border-radius:10px;border:1px solid rgba(238,241,234,.25);background:rgba(238,241,234,.06);color:inherit;outline:none}
 #kzg input:focus{border-color:#d9b66a}
-#kzg button{font:inherit;font-size:16px;font-weight:600;padding:12px;border-radius:10px;border:0;background:#d9b66a;color:#1a1408;cursor:pointer}
-#kzg button:hover{background:#e6c47c}
-#kzg label{display:flex;gap:8px;align-items:center;font-size:14px;color:rgba(238,241,234,.7);cursor:pointer}
-#kzg label input{padding:0;width:16px;height:16px;accent-color:#d9b66a}
-#kzg .kzg-err{min-height:1.2em;margin:0;font-size:14px;color:#f09a86}
+#kzg input.kzg-bad{border-color:#e5484d!important;box-shadow:0 0 0 1px #e5484d;background:rgba(229,72,77,.18);animation:kzg-sh .35s}
+@keyframes kzg-sh{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>
 <script>
 (function(){
@@ -48,17 +44,17 @@ html.kzg-locked body{visibility:hidden}
   }
   function build(){
     var g=document.createElement('div');g.id='kzg';
-    g.innerHTML='<form autocomplete="off"><h1>Құпия сөз</h1><input type="password" placeholder="Құпия сөзді енгізіңіз" aria-label="Құпия сөз" autofocus><label><input type="checkbox" checked>Осы құрылғыда есте сақтау</label><p class="kzg-err" role="alert"></p><button type="submit">Кіру</button></form>';
+    g.innerHTML='<form autocomplete="off"><input type="password" aria-label="Password" enterkeyhint="go" autofocus></form>';
     document.body.appendChild(g);
-    var f=g.querySelector('form'),inp=g.querySelector('input[type=password]'),rem=g.querySelector('input[type=checkbox]'),err=g.querySelector('.kzg-err');
+    var f=g.querySelector('form'),inp=g.querySelector('input');
     inp.focus();
-    inp.addEventListener('input',function(){err.textContent=''});
+    inp.addEventListener('input',function(){if(inp.value)inp.classList.remove('kzg-bad')});
     f.addEventListener('submit',function(e){
       e.preventDefault();
-      if(!inp.value){err.textContent='Құпия сөзді енгізіңіз';return}
+      if(!inp.value)return;
       sha(S+inp.value).then(function(x){
-        if(x!==H){err.textContent='Құпия сөз қате';inp.select();return}
-        try{(rem.checked?localStorage:sessionStorage).setItem(K,H)}catch(e){}
+        if(x!==H){inp.classList.remove('kzg-bad');void inp.offsetWidth;inp.classList.add('kzg-bad');inp.value='';return}
+        try{localStorage.setItem(K,H)}catch(e){}
         locked=false;g.remove();de.classList.remove('kzg-locked');
         try{window.dispatchEvent(new Event('resize'))}catch(e){}
       });
