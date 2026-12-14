@@ -40,6 +40,65 @@
     '<path d="M0 50 L70 41 L120 46 L190 24 L240 35 L310 13 L370 31 L430 21 L500 39 L585 15 L650 29 L735 7 L795 27 L870 18 L945 37 L1020 23 L1090 40 L1200 28" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>' +
     '<path d="M0 57 L90 50 L160 54 L260 42 L350 50 L470 40 L560 49 L690 37 L800 48 L900 41 L1010 51 L1110 45 L1200 52" fill="none" stroke="currentColor" stroke-width="1" opacity=".55" vector-effect="non-scaling-stroke"/></svg>';
 
+
+  /* ------------------------------------------------------------ animations */
+  var ANIM = {
+    diorama: { w: 720, h: 540, alt: 'Шыны қақпақ астындағы Шәуешек қаласының үлгісі баяу айналады',
+      cap: 'Шәуешек, 1860-жылдар. Көркем қайта жаңғырту: қала А. Путинцевтің 1811 жылғы сипаттамасы бойынша жасалды (шаршы дуал, әр қабырғасы шамамен 320 м, ақталған күйдірілмеген кірпіш, бұрыштағы мұнаралар, ор мен талдар). Көше, үй және ғимарат орындары шартты.' },
+    summer: { w: 960, h: 540, alt: 'Тарбағатай етегіндегі Шәуешек қаласы, жаз',
+      cap: 'Шәуешек пен Тарбағатай етегі, жаз. Көркем қайта жаңғырту. Жер бедері SRTM биіктік деректерінен алынды, биіктігі 1,8 есе асыра көрсетілген. Қала бейнесі А. Путинцевтің 1811 жылғы сипаттамасына сүйенеді.' },
+    siege: { w: 960, h: 540, alt: 'Қыс, көтерілісшілер қосы мен қоршаудағы Шәуешек бекінісі',
+      cap: '1865 жылдың қысы: дүнген мен қазақ көтерілісшілері Шәуешек бекінісін қоршап тұр. А. Ходжаевтың деректері бойынша қоршау 1865 жылғы 27 қаңтарда басталып, бекініс 17 сәуірде алынды. Қамал үстіндегі Цин сегіз ту әскерінің жалаулары мен көтерілісшілердің ақ туы көркем бейне, қос орындары шартты.' },
+    borders: { w: 1280, h: 720, alt: 'Ресей мен Цин империясы арасындағы шекара көрсетілген бедерлі карта',
+      cap: 'Ресей мен Цин империясы арасындағы шекара. Сызық бүгінгі шекара бойынша жүргізілді, 1864 және 1881 жылдардағы шекара шамамен осы маңда өтті. Сақина Ресей әскері 1871–1881 жылдары ұстаған Іле өлкесін шамамен белгілейді. Жер бедері 8 есе асыра көрсетілген. Деректер: Natural Earth, SRTM.' },
+    pillar: { w: 960, h: 540, alt: 'Тарбағатай жайлауындағы тас шекара белгісі мен теодолит',
+      cap: 'Шекара белгісі мен өлшеуші теодолит: 1884 жылғы шекара комиссиясы Тарбағатай жайлауларында жүреді (I бөлім, 88-б.). Белгі мен құралдың пішіні көркем бейне.' },
+    seal: { w: 960, h: 540, alt: 'Піл сүйегінен жасалған мөр мен айыр қалпақ',
+      cap: 'Үкірдай белгілері: піл сүйегінен жасалған мөр мен айыр қалпақ (I бөлім, 153–154-б.). Пішіндері көркем қайта жаңғырту.' },
+    canal: { w: 960, h: 540, alt: 'Талдар арасынан ағып жатқан тоған мен тақтай бөгет',
+      cap: 'Тоған мен тақтай бөгет. Демежан Абдыра мен Қараүңгірден екі тоған тартуға рұқсат алады (III бөлім). Көркем бейне.' }
+  };
+  function anim(key, cls) {
+    var a = ANIM[key], src = 'assets/anim/' + key;
+    return '<figure class="anim' + (cls ? ' ' + cls : '') + '" style="--ar:' + (a.w / a.h).toFixed(4) + '">' +
+      '<video muted loop playsinline preload="none" poster="' + src + '.jpg" width="' + a.w + '" height="' + a.h + '" aria-label="' + esc(a.alt) + '" data-src="' + src + '.mp4"></video>' +
+      '<figcaption>' + esc(a.cap) + '</figcaption></figure>';
+  }
+  var animIO = null;
+  function initAnims() {
+    var vids = main.querySelectorAll('figure.anim video');
+    if (!vids.length) return;
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var c = navigator.connection, slow = c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || ''));
+    function load(v) { if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); } }
+    if (still || slow || !('IntersectionObserver' in window)) {
+      vids.forEach(function (v) { v.controls = true; v.addEventListener('play', function () { load(v); }, { once: true }); v.addEventListener('click', function () { load(v); }, { once: true }); });
+      return;
+    }
+    if (animIO) animIO.disconnect();
+    animIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        var v = e.target;
+        if (e.isIntersecting) { load(v); var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
+        else if (!v.paused) v.pause();
+      });
+    }, { rootMargin: '200px 0px' });
+    vids.forEach(function (v) { animIO.observe(v); });
+  }
+  function histAnims(h) {
+    function after(html, marker, fig) { var i = html.indexOf(marker); if (i < 0) return html; i += marker.length; return html.slice(0, i) + fig + html.slice(i); }
+    var si = h.indexOf('id="shaueshek"'), fe = si < 0 ? -1 : h.indexOf('</figure>', si);
+    if (fe > 0) h = h.slice(0, fe + 9) + anim('summer') + h.slice(fe + 9);
+    function afterFirstP(html, id, key) {
+      var i = html.indexOf('id="' + id + '"'); if (i < 0) return html; var j = html.indexOf('</p>', i); if (j < 0) return html;
+      return html.slice(0, j + 4) + anim(key) + html.slice(j + 4);
+    }
+    h = afterFirstP(h, 'shekara', 'borders');
+    h = afterFirstP(h, 'bilik', 'seal');
+    h = afterFirstP(h, 'otken', 'siege');
+    return h;
+  }
+
   /* ------------------------------------------------------------------ pages */
   function home() {
     var H = D.home;
@@ -48,10 +107,13 @@
     var di = D.debates.indexOf(deb);
     return '' +
       '<section class="hero">' +
+      '<div class="hero__top"><div class="hero__text">' +
       '<p class="kicker">Қабдеш Жұмаділов · тарихи роман</p>' +
+      '<p class="kicker kicker--by">Дайындаған: Айсұлу Карабаева</p>' +
       '<h1 class="hero__title">Тағдыр</h1>' +
       '<p class="lead">' + esc(H.lead) + '</p>' + RIDGE +
       '<div class="row"><a class="btn" href="#bolimder">Оқиғамен танысу</a><a class="btn btn--ghost" href="#keyipkerler">Кейіпкерлер</a></div>' +
+      '</div>' + anim('diorama', 'anim--hero') + '</div>' +
       '<div class="facts">' + H.facts.map(function (f) { return '<div class="fact"><b>' + esc(f[0]) + '</b><span>' + esc(f[1]) + '</span></div>'; }).join('') + '</div>' +
       '</section>' +
       '<div class="home-grid">' +
@@ -99,7 +161,7 @@
       '<header class="band"><p class="band__k">' + ROMAN[n] + ' бөлім</p><h1>«' + esc(p.name) + '»</h1>' +
       '<div class="band__meta"><span>' + p.pages[0] + '–' + p.pages[1] + '-беттер</span><span>' + esc(p.era) + '</span><span>10 тарау</span></div></header>' +
       '<div class="two"><div>' +
-      '<section class="sec read"><h2>Қысқаша мазмұны</h2><p>' + esc(p.summary) + '</p><p class="note"><b>Уақыты.</b> ' + esc(p.time) + '</p></section>' +
+      '<section class="sec read"><h2>Қысқаша мазмұны</h2><p>' + esc(p.summary) + '</p><p class="note"><b>Уақыты.</b> ' + esc(p.time) + '</p>' + (n === 1 ? anim('pillar') : n === 3 ? anim('canal') : '') + '</section>' +
       '<section class="sec" id="events"><h2>Басты оқиғалар</h2><ol class="timeline">' + p.events.map(function (e, i) {
         return '<li id="e' + i + '">' + (e.when ? '<span class="when">' + esc(e.when) + '</span>' : '') + '<h3>' + esc(e.title) + '</h3><p>' + esc(e.text) + ' ' + pages(e.pages) + '</p></li>';
       }).join('') + '</ol></section>' +
@@ -230,14 +292,16 @@
     return '<p class="kicker">Тарих пен өлке</p><h1>Тарбағатай, шекара және Цин билігі</h1>' +
       '<p class="lead">' + D.history.intro + '</p>' +
       '<nav class="subnav" aria-label="Тараулар">' + D.history.nav.map(function (n) { return '<a class="chip" href="' + n[0] + '">' + esc(n[1]) + '</a>'; }).join('') + '</nav>' +
-      '<div class="read">' + D.history.html + '</div>' +
+      '<div class="read">' + histAnims(D.history.html) + '</div>' +
       '<section class="sec read"><h2>Дереккөздер</h2><ul class="note">' + D.sources.slice(3).map(function (s) {
         return '<li><a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>';
-      }).join('') + '<li>Қабдеш Жұмаділов. «Тағдыр» (бет нөмірлері мәтінде)</li></ul></section>';
+      }).join('') + '<li>Қабдеш Жұмаділов. «Тағдыр» (бет нөмірлері мәтінде)</li>' +
+      '<li>Анимациялар үшін: А. Путинцевтің 1811 жылғы Шәуешек сипаттамасы; А. Ходжаев. «Цинская империя, Джунгария и Восточный Туркестан», М., 1979 (1865 жылғы қоршау); жер бедері: SRTM (AWS Terrain Tiles); шекара, көл, өзен: Natural Earth. Анимациялар Blender бағдарламасында жасалды.</li></ul></section>';
   }
   function mapPage() {
     var M = D.map;
     return '<p class="kicker">Карта</p><h1>Роман өлкесі</h1><p class="lead">' + esc(M.intro) + '</p>' +
+      anim('borders') +
       '<figure class="map" role="group" aria-label="Тарбағатай өңірінің сызба картасы">' + M.svg + '</figure>' +
       '<p class="legend"><span><i></i>1881–1884 жылдардағы шекара (шамамен)</span><span><i class="c"></i>қала, бекініс</span><span><i class="w"></i>көл</span><span><i class="m"></i>тау жотасы</span></p>' +
       '<section class="sec"><h2>Романдағы сандар</h2><div class="nums">' + M.numbers.map(function (n) {
@@ -417,6 +481,7 @@
     if (html == null) { html = home(); title = TITLES['']; navKey = ''; }
     closeLayers();
     main.innerHTML = html;
+    initAnims();
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     document.title = (r === '' ? '«Тағдыр» — Қабдеш Жұмаділов романы' : title + ' — «Тағдыр»');
     document.querySelectorAll('[data-r]').forEach(function (a) {

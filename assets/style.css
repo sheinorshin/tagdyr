@@ -18,7 +18,6 @@
   --display:"Cormorant","PT Serif",Georgia,serif;
   --ui:"Golos",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --r:10px; --gut:16px; --max:1120px; --read:720px;
-  --sh-sig-ink:#A8322B;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -27,16 +26,14 @@
   --seal:#D9655A; --seal-ink:#1A0F0C; --ochre:#D7AE5E; --blue:#8DB3D1;
   --p1:#8DB3D1; --p2:#D6A66A; --p3:#7FC1AA; --p4:#E0796E; --p5:#AEB2BD;
   --yes:#7FC1AA; --no:#E58A80; --ok-bg:#1D3029; --bad-bg:#3A2220;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25);
-  --sh-sig-ink:#E08A6E; color-scheme:dark}}
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14120F; --bg2:#1B1814; --card:#1F1B16; --line:#352E25; --line2:#4A4033;
   --ink:#EEE6D8; --ink2:#D3C9B9; --muted:#A3988A;
   --seal:#D9655A; --seal-ink:#1A0F0C; --ochre:#D7AE5E; --blue:#8DB3D1;
   --p1:#8DB3D1; --p2:#D6A66A; --p3:#7FC1AA; --p4:#E0796E; --p5:#AEB2BD;
   --yes:#7FC1AA; --no:#E58A80; --ok-bg:#1D3029; --bad-bg:#3A2220;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25);
-  --sh-sig-ink:#E08A6E; color-scheme:dark}
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 22px rgba(0,0,0,.25); color-scheme:dark}
 
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -130,6 +127,14 @@ a.card:hover{border-color:var(--line2)}
 .hero{position:relative;padding:26px 0 8px;margin:0 0 18px}
 .hero__title{font-family:var(--display);font-weight:700;font-size:clamp(76px,19vw,150px);line-height:1;letter-spacing:.01em;margin:4px 0 0;padding-bottom:.14em}
 .hero__title span{color:var(--seal)}
+.hero__top{display:grid;gap:22px;align-items:center}
+@media (min-width:900px){.hero__top{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px}}
+figure.anim{margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+figure.anim video{display:block;width:100%;height:auto;aspect-ratio:var(--ar,1.7778);background:#1c1712;object-fit:cover}
+figure.anim figcaption{font:400 13.5px/1.45 var(--ui);color:var(--muted);padding:10px 12px}
+figure.anim--hero{margin:0}
+figure.anim--hero video{background:#2a2119}
+.kicker--by{color:var(--muted);margin-top:-4px}
 .hero__sub{font:600 13px/1.3 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 16px}
 .ridge{display:block;width:100%;height:46px;color:var(--line2);margin:14px 0 18px}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
@@ -339,7 +344,11 @@ figure.pic.fail figcaption::before{content:"Сурет жүктелмеді. ";c
 .foot__nav{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px}
 .foot__nav a{text-decoration:none;color:var(--ink2);font-weight:500}
 .foot__nav a:hover{text-decoration:underline}
-.foot .sh-sig{color:var(--ink2)}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/jetbrainsmono-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+.contact{max-width:var(--max);margin:0 auto;padding:10px var(--gut) 26px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;font:400 13px/1.6 "JetBrains Mono",ui-monospace,monospace;color:var(--ink2)}
+.contact__note{margin:0 0 6px}
+.contact a{color:var(--ink2);text-decoration:none}
+.contact a:hover,.contact a:focus-visible{text-decoration:underline}
 
 /* ---------- mobile tab bar + sheet ---------- */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:repeat(5,1fr);
