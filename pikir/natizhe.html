@@ -24,6 +24,8 @@ header.hd p{margin:0;color:var(--muted);font:400 15px/1.4 var(--ui)}
 .kpi b{display:block;font:700 46px/1 var(--display);color:var(--ink)}
 .kpi span{display:block;margin-top:6px;font:400 13.5px/1.35 var(--ui);color:var(--muted)}
 .kpi.red b{color:var(--seal)}
+.kpi b.txt{font:700 21px/1.18 var(--display);min-height:46px;display:flex;align-items:flex-end}
+.oldnote{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font:400 14px/1.45 var(--ui);color:var(--muted)}
 .subj{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px}
 .subj span{font:600 13px/1 var(--ui);padding:9px 12px;border-radius:999px;background:var(--bg2);color:var(--ink2)}
 .part{font:700 30px/1 var(--display);margin:30px 0 14px;display:flex;align-items:baseline;gap:12px}
@@ -156,7 +158,9 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
     };
   }
 
-  function rows() { return Object.keys(data || {}).map(function (k) { var r = data[k]; if (r && typeof r === 'object') Object.defineProperty(r, '_id', { value: k, enumerable: false, configurable: true }); return r; }).filter(function (r) { return r && r.t; }).sort(function (a, b) { return b.t - a.t; }); }
+  var VER = Q.ver || 1;
+  function allRows() { return Object.keys(data || {}).map(function (k) { var r = data[k]; if (r && typeof r === 'object') Object.defineProperty(r, '_id', { value: k, enumerable: false, configurable: true }); return r; }).filter(function (r) { return r && r.t; }).sort(function (a, b) { return b.t - a.t; }); }
+  function rows() { return allRows().filter(function (r) { return (r.v || 1) === VER; }); }
   function pct(a, b) { return b ? Math.round(a * 100 / b) : 0; }
   function when(t) { var d = new Date(t); return d.toLocaleDateString('kk-KZ', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('kk-KZ', { hour: '2-digit', minute: '2-digit' }); }
   function bars(list, total, right) {
@@ -203,8 +207,8 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
   function people(R) {
     if (!R.length) return '<p class="empty">Әзірге жауап жоқ.</p>';
     return '<div class="people">' + R.map(function (r) {
-      var right = Q.q.filter(function (q) { return q.type === 'quiz' && r[q.id] === q.a; }).length;
-      return '<details class="person" data-id="' + esc(r._id) + '"><summary><span class="pt">' + when(r.t) + '</span><span class="ps">' + (subj(r).replace(/ · $/, '') || 'Пәні көрсетілмеген') + ' · тест ' + right + '/3</span></summary>' +
+      var right = Q.q.filter(function (q) { return q.type === 'quiz' && r[q.id] === q.a; }).length, nq = Q.q.filter(function (q) { return q.type === 'quiz'; }).length;
+      return '<details class="person" data-id="' + esc(r._id) + '"><summary><span class="pt">' + when(r.t) + '</span><span class="ps">' + (subj(r).replace(/ · $/, '') || 'Пәні көрсетілмеген') + (nq ? ' · тест ' + right + '/' + nq : '') + '</span></summary>' +
         '<ol class="pa">' + Q.q.map(function (q) { return '<li><span>' + esc(q.q) + '</span><p>' + ans(q, r) + '</p></li>'; }).join('') + '</ol>' +
         '<button class="btn btn--ghost danger" type="button" data-del="' + esc(r._id) + '">Бұл жауапты өшіру</button></details>';
     }).join('') + '</div>';
@@ -225,19 +229,21 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
   function subj(r) { return r.subj != null && Q.subjects[r.subj] ? esc(Q.subjects[r.subj]) + ' · ' : ''; }
   function draw() {
     var R = rows(), n = R.length;
-    var quiz = Q.q.filter(function (q) { return q.type === 'quiz'; }), qs = 0, qt = 0;
-    R.forEach(function (r) { quiz.forEach(function (q) { if (r[q.id] != null) { qt++; if (r[q.id] === q.a) qs++; } }); });
-    var q8 = R.filter(function (r) { return r.q8; }), a8 = q8.length ? q8.reduce(function (s, r) { return s + r.q8; }, 0) / q8.length : 0;
-    var q11 = R.filter(function (r) { return r.q11 != null; }), y11 = q11.filter(function (r) { return r.q11 === 0 || r.q11 === 1; }).length;
+    var old = allRows().length - n;
+    function avg(id) { var g = R.filter(function (r) { return r[id] >= 1 && r[id] <= 5; }); return g.length ? (g.reduce(function (a, r) { return a + r[id]; }, 0) / g.length).toFixed(1).replace('.', ',') : '–'; }
+    function top(id) { var q = Q.q.filter(function (x) { return x.id === id; })[0], best = -1, bn = 0, g = R.filter(function (r) { return r[id]; }); if (!q) return ['–', 0];
+      q.o.forEach(function (t, i) { var k = g.filter(function (r) { return r[id][i]; }).length; if (k > bn) { bn = k; best = i; } }); return best < 0 ? ['–', 0] : [q.o[best], pct(bn, g.length)]; }
+    var m3 = top('q3'), m9 = top('q9');
     var sc = Q.subjects.map(function (t, i) { return { t: t, n: R.filter(function (r) { return r.subj === i; }).length }; });
     var h = (PF.DEMO ? '<span class="demo">Алдын ала көрініс · үлгі деректер осы браузерде</span>' : '') +
       '<header class="hd"><div><p class="kick">«Тағдыр» · пікір парағы</p><h1>Мұғалімдер не дейді</h1>' +
       '<p><span class="live' + (status === 'live' ? ' on' : '') + '"><i></i>' + (status === 'live' ? 'Жаңа жауаптар өзі қосылады' : status === 'denied' ? 'Сілтеме жарамсыз' : 'Қосылуда…') + '</span>' + (n ? ' · соңғы жауап: ' + when(R[0].t) : '') + '</p></div>' +
       '<div class="tools"><button class="btn btn--ghost" type="button" id="out">Шығу</button><a class="qrcard" href="qr.html" target="_blank" rel="noopener">' + QR + '<span><b>QR кодты экранға шығару</b><span>Сауалнама сілтемесі үлкен экранда ашылады</span></span></a></div></header>' +
       '<div class="kpis"><div class="kpi red"><b>' + n + '</b><span>мұғалім жауап берді</span></div>' +
-      '<div class="kpi"><b>' + pct(qs, qt) + '%</b><span>роман тестіндегі дұрыс жауаптар</span></div>' +
-      '<div class="kpi"><b>' + (q8.length ? a8.toFixed(1).replace('.', ',') : '–') + '</b><span>анимацияларға орташа баға, 5-тен</span></div>' +
-      '<div class="kpi"><b>' + pct(y11, q11.length) + '%</b><span>«әр сабақ немесе маңызды тақырыптар осылай болсын» деді</span></div></div>' +
+      '<div class="kpi"><b>' + avg('q1') + '</b><span>оқушылар романның тарихын өз бетімен түсінеді, орташа баға 5-тен</span></div>' +
+      '<div class="kpi"><b class="txt">' + esc(m3[0]) + '</b><span>ең көп таңдалған әдіс' + (m3[1] ? ', ' + m3[1] + '%' : '') + '</span></div>' +
+      '<div class="kpi"><b class="txt">' + esc(m9[0]) + '</b><span>сабаққа ең көп сұралған қосымша' + (m9[1] ? ', ' + m9[1] + '%' : '') + '</span></div></div>' +
+      (old ? '<p class="oldnote">Сауалнаманың бұрынғы, 15 сұрақтық нұсқасына берілген ' + old + ' жауап бұл есепке кірмейді. Төмендегі «Барлық жауаптарды өшіру» батырмасы оларды да өшіреді.</p>' : '') +
       '<div class="subj">' + sc.map(function (x) { return '<span>' + esc(x.t) + ': ' + x.n + '</span>'; }).join('') + '<span>Пәнін көрсетпеген: ' + R.filter(function (r) { return r.subj == null; }).length + '</span></div>' +
       '<div class="tools" style="margin-bottom:6px"><button class="btn btn--ghost" type="button" id="csv"' + (n ? '' : ' disabled') + '>Excel үшін жүктеу (CSV)</button>' +
       (PF.DEMO ? '<button class="btn btn--ghost" type="button" id="seed">Үлгі жауаптар қосу</button>' : '') + '</div>';
@@ -247,7 +253,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
       h += '</div>';
     });
     h += '<h2 class="part"><small>Әр мұғалім</small>Жеке жауаптар</h2>' + people(R) +
-      (n ? '<div class="tools" style="margin-top:14px"><button class="btn btn--ghost danger" type="button" data-del="*">Барлық жауаптарды өшіру</button></div>' : '');
+      (n || old ? '<div class="tools" style="margin-top:14px"><button class="btn btn--ghost danger" type="button" data-del="*">Барлық жауаптарды өшіру</button></div>' : '');
     app.innerHTML = h + FOOT;
     app.querySelectorAll('details[data-id]').forEach(function (d) { d.open = !!openIds[d.dataset.id]; d.addEventListener('toggle', function () { openIds[d.dataset.id] = d.open; }); });
     app.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { del(b); }; });
@@ -259,7 +265,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
   }
   function csv(R) {
     var head = ['Уақыты', 'Пәні'].concat(Q.q.map(function (q, i) { return (i + 1) + '. ' + q.q; }));
-    if (Q.q[14].other) head.push('15. ' + Q.q[14].other);
+    Q.q.forEach(function (q, i) { if (q.other) head.push((i + 1) + '. ' + q.other); });
     var cell = function (v) { v = v == null ? '' : String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     var lines = [head.map(cell).join(';')].concat(R.map(function (r) {
       var row = [new Date(r.t).toISOString().replace('T', ' ').slice(0, 16), r.subj != null ? Q.subjects[r.subj] : ''];
@@ -270,7 +276,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
         else if (q.type === 'quiz' || q.type === 'single') row.push(q.o[v] + (q.type === 'quiz' ? (v === q.a ? ' (дұрыс)' : ' (қате)') : ''));
         else row.push(v);
       });
-      if (Q.q[14].other) row.push(r.q15x || '');
+      Q.q.forEach(function (q) { if (q.other) row.push(r[q.id + 'x'] || ''); });
       return row.map(cell).join(';');
     }));
     var a = document.createElement('a');
@@ -279,10 +285,10 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
   }
   function seed() {
     var pick = function (n) { return Math.floor(Math.random() * n); };
-    var texts = ['Демежанның шешімдері ерекше әсер етті, ол халық үшін жауапкершілікті өз мойнына алды.', 'Шекара бөлінетін сәт: бір ел екіге бөлінді.', 'Анимациялар өте әсерлі, оқушылар бірден қызықты.', 'Картаның анимациясы тақырыпты түсінуге көмектесті.', 'Кейбір беттерде мәтін көп, қысқартуға болады.', 'Телефонда бәрі жылдам ашылды, бәрі түсінікті.', 'Аудиожазба қосылса, жақсы болар еді.'];
+    var texts = ['Әр бөлімнен кейін оқушылар кейіпкердің атынан қысқа хат жазса, оқиғаны жақсы түсінеді.', 'Карта мен уақыт сызығы бірге тұрғаны ұнады, оқушылар шекараның қалай өзгергенін бірден көрді.', 'Оқушылар телефонмен өздері ашып, белсенді болды.', 'Анимацияларды көруге уақыт көп кетті, сабақ 45 минутқа сыймай қалды.', 'Кейбір бөлімдерде мәтін көп, қысқартуға болады.', 'Топқа бөліп, әр топқа бір кейіпкер берген дұрыс.', 'Сыныпта интернет баяу болды, бейнелер кешігіп ашылды.']
     var jobs = [];
     for (var k = 0; k < 9; k++) {
-      var r = { v: 1, t: Date.now() - pick(36e5 * 30), subj: pick(4) === 3 ? undefined : pick(3) };
+      var r = { v: VER, t: Date.now() - pick(36e5 * 30), subj: pick(4) === 3 ? undefined : pick(3) };
       Q.q.forEach(function (q) {
         if (pick(9) === 0) return;
         if (q.type === 'quiz') r[q.id] = pick(3) ? q.a : pick(q.o.length);
@@ -290,6 +296,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
         else if (q.type === 'scale') r[q.id] = 3 + pick(3);
         else if (q.type === 'multi') { var o = {}; q.o.forEach(function (x, i) { if (pick(2)) o[i] = true; }); if (Object.keys(o).length) r[q.id] = o; }
         else if (pick(2)) r[q.id] = texts[pick(texts.length)];
+        if (q.other && !pick(4)) r[q.id + 'x'] = 'Өлкетану мұражайына саяхат';
       });
       if (r.subj === undefined) delete r.subj;
       jobs.push(db.put('surveys/' + Q.sid + '/resp/demo' + PF.rid(6), r));
