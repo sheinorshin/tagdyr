@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#120D09">
+<title>Сауалнама QR · «Тағдыр»</title>
+<link rel="preload" href="../assets/fonts/cormorant-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="pikir.css">
+<style>
+html,body{height:100%;overflow:hidden;background:#120D09}
+.film{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#120D09 center/cover no-repeat}
+.shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(70% 90% at 50% 50%,transparent 45%,rgba(10,7,4,.55)),linear-gradient(180deg,rgba(10,7,4,.45),transparent 18%,transparent 82%,rgba(10,7,4,.6));transition:opacity 1s}
+/* the letter that carries the QR: sits over the rendered sheet */
+.sheet{position:fixed;left:50%;top:50%;height:min(88vh,calc(88vw * .9));aspect-ratio:.74;transform:translate(-50%,-50%) scale(.96);opacity:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4.2vh 4vh 3.6vh;border-radius:3px;
+  box-shadow:0 2px 0 rgba(255,255,255,.4) inset,0 30px 80px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.35);transition:opacity 1.1s var(--ease),transform 1.3s var(--ease)}
+.sheet.on{opacity:1;transform:translate(-50%,-50%)}
+.sheet::before{content:"";position:absolute;inset:1.6vh;border:1px solid rgba(168,50,43,.28);pointer-events:none}
+.sheet .kick{font-size:clamp(11px,1.45vh,15px)}
+.sheet h1{font:700 clamp(30px,6.4vh,64px)/.95 var(--display);margin:1.2vh 0 .6vh;color:var(--ink)}
+.sheet .sub{margin:0 0 2.6vh;font:italic 400 clamp(14px,2vh,20px)/1.3 var(--serif);color:var(--ink2)}
+.qr{position:relative;width:min(44vh,46vw);aspect-ratio:1;padding:1.4vh;background:#FFFCF6;color:#1B1510;border-radius:6px;box-shadow:0 0 0 1px var(--line),0 6px 18px rgba(60,35,10,.15)}
+.qr svg{display:block;width:100%;height:100%}
+.qr .sealmark{position:absolute;right:-2.2vh;bottom:-2.2vh;width:7.4vh;height:7.4vh;font-size:3.8vh;transform:rotate(-10deg) scale(0);transition:transform .6s .9s var(--spring)}
+.sheet.on .qr .sealmark{transform:rotate(-10deg) scale(1)}
+.how{margin:3vh 0 .6vh;font:600 clamp(15px,2.3vh,24px)/1.25 var(--ui);color:var(--ink)}
+.url{font:400 clamp(12px,1.6vh,16px)/1.3 "JetBrains Mono",monospace;color:var(--muted)}
+.top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:18px 24px;z-index:3;transition:opacity .4s}
+.top a,.top button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border:0;border-radius:999px;background:rgba(255,247,238,.1);color:#EADBC8;font:600 14px/1 var(--ui);text-decoration:none;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.top a:hover,.top button:hover{background:rgba(255,247,238,.18)}
+.top div{display:flex;gap:8px}
+body.idle .top,body.idle .foot{opacity:0}
+.foot{position:fixed;left:24px;bottom:14px;z-index:3;transition:opacity .4s}
+.foot .contact{color:#A8957E;padding:0;font-size:11.5px}
+.foot .contact a{color:#C9B49A}
+.phone{display:none}
+@media (max-width:700px),(max-aspect-ratio:3/4){
+  .sheet{height:auto;width:min(92vw,420px);aspect-ratio:auto;padding:28px 22px}
+  .qr{width:min(64vw,300px)}
+  .phone{display:inline-flex;margin-top:18px}
+}
+</style>
+</head>
+<body>
+<video class="film" id="film" muted playsinline autoplay preload="auto" poster="../assets/anim/letter-wide.jpg"><source src="../assets/anim/letter-wide.mp4" type="video/mp4"></video>
+<div class="shade"></div>
+<nav class="top">
+  <a href="../">← Сайтқа оралу</a>
+  <div><a href="./">Сауалнаманы осы жерде ашу</a><button type="button" id="replay">Қайта ойнату</button><button type="button" id="full">Толық экран</button></div>
+</nav>
+<section class="sheet paper" id="sheet" aria-label="Сауалнаманың QR коды">
+  <p class="kick">«Тағдыр» · мұғалімдерге арналған пікір парағы</p>
+  <h1>Ұстазға хат</h1>
+  <p class="sub">15 сұрақ · 3–4 минут · аты-жөні сұралмайды</p>
+  <div class="qr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 37 37" shape-rendering="crispEdges" role="img" aria-label="QR: sheinorshin.github.io/tagdyr/pikir/"><path fill="currentColor" d="M0 0h7v1h-7zM11 0h1v1h-1zM18 0h4v1h-4zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h2v1h-2zM15 1h2v1h-2zM18 1h1v1h-1zM20 1h2v1h-2zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h2v1h-2zM11 2h2v1h-2zM14 2h1v1h-1zM16 2h1v1h-1zM19 2h5v1h-5zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h3v1h-3zM18 3h1v1h-1zM21 3h1v1h-1zM23 3h2v1h-2zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h2v1h-2zM13 4h5v1h-5zM20 4h1v1h-1zM22 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM13 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h3v1h-3zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM19 7h5v1h-5zM0 8h1v1h-1zM2 8h5v1h-5zM9 8h2v1h-2zM13 8h2v1h-2zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h3v1h-3zM26 8h5v1h-5zM1 9h2v1h-2zM9 9h1v1h-1zM11 9h4v1h-4zM16 9h2v1h-2zM19 9h2v1h-2zM22 9h2v1h-2zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM1 10h3v1h-3zM6 10h2v1h-2zM13 10h5v1h-5zM22 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h2v1h-2zM1 11h2v1h-2zM4 11h1v1h-1zM9 11h2v1h-2zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h4v1h-4zM24 11h2v1h-2zM28 11h5v1h-5zM2 12h1v1h-1zM4 12h5v1h-5zM11 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h7v1h-7zM27 12h3v1h-3zM31 12h1v1h-1zM0 13h1v1h-1zM2 13h2v1h-2zM8 13h2v1h-2zM11 13h2v1h-2zM15 13h1v1h-1zM18 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM26 13h1v1h-1zM29 13h4v1h-4zM0 14h1v1h-1zM3 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM12 14h1v1h-1zM15 14h2v1h-2zM20 14h1v1h-1zM25 14h3v1h-3zM30 14h2v1h-2zM1 15h2v1h-2zM4 15h1v1h-1zM7 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM23 15h1v1h-1zM25 15h3v1h-3zM29 15h2v1h-2zM4 16h1v1h-1zM6 16h2v1h-2zM15 16h1v1h-1zM17 16h1v1h-1zM22 16h4v1h-4zM27 16h3v1h-3zM32 16h1v1h-1zM2 17h1v1h-1zM5 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM18 17h2v1h-2zM21 17h3v1h-3zM25 17h3v1h-3zM29 17h2v1h-2zM32 17h1v1h-1zM1 18h1v1h-1zM6 18h4v1h-4zM11 18h3v1h-3zM15 18h1v1h-1zM18 18h1v1h-1zM21 18h1v1h-1zM26 18h3v1h-3zM30 18h2v1h-2zM5 19h1v1h-1zM8 19h1v1h-1zM10 19h3v1h-3zM14 19h1v1h-1zM16 19h1v1h-1zM19 19h4v1h-4zM25 19h7v1h-7zM0 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h2v1h-2zM12 20h2v1h-2zM18 20h2v1h-2zM21 20h1v1h-1zM24 20h2v1h-2zM28 20h2v1h-2zM0 21h1v1h-1zM2 21h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM13 21h1v1h-1zM15 21h3v1h-3zM20 21h5v1h-5zM26 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM6 22h3v1h-3zM10 22h1v1h-1zM12 22h1v1h-1zM18 22h2v1h-2zM24 22h1v1h-1zM28 22h4v1h-4zM0 23h1v1h-1zM2 23h1v1h-1zM4 23h2v1h-2zM7 23h1v1h-1zM12 23h1v1h-1zM16 23h1v1h-1zM18 23h9v1h-9zM28 23h5v1h-5zM0 24h1v1h-1zM2 24h5v1h-5zM8 24h1v1h-1zM10 24h2v1h-2zM13 24h2v1h-2zM17 24h1v1h-1zM19 24h1v1h-1zM22 24h1v1h-1zM24 24h6v1h-6zM32 24h1v1h-1zM8 25h2v1h-2zM12 25h2v1h-2zM17 25h1v1h-1zM19 25h2v1h-2zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM9 26h1v1h-1zM13 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM20 26h1v1h-1zM22 26h3v1h-3zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM14 27h1v1h-1zM17 27h2v1h-2zM23 27h2v1h-2zM28 27h3v1h-3zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM11 28h1v1h-1zM15 28h2v1h-2zM19 28h4v1h-4zM24 28h6v1h-6zM31 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h5v1h-5zM14 29h2v1h-2zM18 29h1v1h-1zM24 29h2v1h-2zM28 29h1v1h-1zM30 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h4v1h-4zM13 30h4v1h-4zM20 30h2v1h-2zM26 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h1v1h-1zM15 31h1v1h-1zM21 31h1v1h-1zM23 31h1v1h-1zM26 31h1v1h-1zM28 31h1v1h-1zM30 31h1v1h-1zM0 32h7v1h-7zM8 32h1v1h-1zM10 32h4v1h-4zM15 32h1v1h-1zM17 32h1v1h-1zM22 32h4v1h-4zM27 32h1v1h-1zM31 32h1v1h-1z"/></svg><span class="sealmark">Т</span></div>
+  <p class="how">Телефон камерасымен сканерлеңіз</p>
+  <p class="url">sheinorshin.github.io/tagdyr/pikir</p>
+  <a class="btn phone" href="./">Сауалнаманы ашу</a>
+</section>
+<footer class="foot">
+<div class="contact" lang="en" translate="no"><p class="contact__note">Contact for permission to use, copyright, or any communication purposes</p><a href="mailto:sheinorshin&#64;gmail.com">sheinorshin&#64;gmail.com</a><span aria-hidden="true">·</span><a href="mailto:givencursemail&#64;gmail.com">&#64;givencursemail</a><span aria-hidden="true">·</span><a href="mailto:mailfortrashcontent&#64;gmail.com">&#64;mailfortrashcontent</a></div>
+</footer>
+<script>
+(function () {
+  'use strict';
+  var film = document.getElementById('film'), sheet = document.getElementById('sheet');
+  var RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var shown = false, timer;
+  function show() { if (shown) return; shown = true; sheet.classList.add('on'); }
+  function run() {
+    shown = false; sheet.classList.remove('on');
+    if (RM) { show(); return; }
+    clearTimeout(timer); timer = setTimeout(show, 5200);
+    try { film.currentTime = 0; } catch (e) {}
+    var p = film.play(); if (p && p.catch) p.catch(show);
+  }
+  /* show the QR letter as the rendered sheet stands up (last ~0.6 s of the clip) */
+  film.addEventListener('timeupdate', function () { if (film.duration && film.currentTime > film.duration - .6) show(); });
+  film.addEventListener('ended', show);
+  film.addEventListener('error', show, true);
+  document.getElementById('replay').addEventListener('click', run);
+  document.getElementById('full').addEventListener('click', function () {
+    if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'f' || e.key === 'F') document.getElementById('full').click(); if (e.key === 'r' || e.key === 'R') run(); });
+  var idle; function wake() { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(function () { document.body.classList.add('idle'); }, 3500); }
+  addEventListener('mousemove', wake); wake();
+  run();
+})();
+</script>
+</body>
+</html>

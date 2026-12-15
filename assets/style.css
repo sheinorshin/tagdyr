@@ -386,3 +386,22 @@ figure.pic.fail figcaption::before{content:"Сурет жүктелмеді. ";c
 .search__hint{font:400 14px/1.5 var(--ui);color:var(--muted);padding:14px 10px}
 
 @media print{.top,.tabbar,.sheet,.search,.subnav{display:none!important}.foot{padding-bottom:0}body{background:#fff}}
+
+/* teacher survey: header link + home QR card */
+.survey{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 11px;border-radius:999px;background:var(--seal);color:#FFF7EE;font:600 13.5px/1 var(--ui);text-decoration:none;white-space:nowrap;margin-right:4px}
+.survey svg{width:18px;height:18px}
+.survey:hover{filter:brightness(1.08)}
+.survey--pc{display:none}
+@media (min-width:1024px){.survey--pc{display:inline-flex}.survey--m{display:none}}
+@media (min-width:1024px) and (max-width:1199px){.survey span{display:none}.survey{padding:0;width:38px;justify-content:center}}
+@media (max-width:359px){.survey span{display:none}.survey{padding:0;width:38px;justify-content:center}}
+.surveycard{display:grid;gap:22px;align-items:center;padding:24px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.surveycard h2{margin-top:0}
+.surveycard p:not(.kicker){color:var(--ink2)}
+.surveycard__qr{position:relative;display:none;justify-self:end;width:200px;padding:14px;border-radius:12px;background:#FFFCF6;color:#1B1510;border:1px solid var(--line);box-shadow:0 10px 26px rgba(60,35,10,.14);transition:transform .25s}
+.surveycard__qr:hover{transform:rotate(-1.2deg) scale(1.02)}
+.surveycard__qr svg{display:block;width:100%;height:auto}
+.surveycard__qr .seal{position:absolute;right:-12px;bottom:-12px;transform:rotate(-10deg)}
+.surveycard__big{display:none}
+@media (min-width:1024px){.surveycard{grid-template-columns:minmax(0,1fr) auto;padding:28px 32px}.surveycard__qr,.surveycard__big{display:inline-flex}.surveycard__qr{display:block}}
+.surveycard__res{margin:14px 0 0;font:400 14px/1.4 var(--ui)}.surveycard__res small{color:var(--muted)}
