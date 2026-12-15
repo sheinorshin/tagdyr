@@ -24,15 +24,20 @@ html,body{height:100%;overflow:hidden}
 .vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,13,9,.55) 0%,transparent 26%,transparent 48%,rgba(18,13,9,.92) 84%)}
 
 /* envelope screen */
-.env{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(22px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom));color:#F6EBDD;transition:opacity .5s var(--ease)}
+.env{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:calc(22px + env(safe-area-inset-top)) 16px calc(26px + env(safe-area-inset-bottom));color:#F6EBDD;transition:opacity .5s var(--ease)}
 .env__top{display:flex;align-items:center;gap:10px;font:600 12px/1.3 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:#E9C9A8;opacity:0;animation:rise .9s .2s var(--ease) forwards}
 .env__top i{flex:1;height:1px;background:linear-gradient(90deg,rgba(233,201,168,.6),transparent)}
+.glass{background:rgba(22,15,10,.72);-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);border-radius:22px;padding:22px 20px 20px;border:1px solid rgba(255,235,210,.09);box-shadow:0 14px 44px rgba(0,0,0,.45)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(22,15,10,.9)}}
 .env__bot{opacity:0;animation:rise 1s .45s var(--ease) forwards}
-.env h1{font:700 clamp(46px,13vw,64px)/.95 var(--display);margin:0 0 12px;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(0,0,0,.5)}
-.env p{margin:0 0 22px;font-size:17px;line-height:1.5;color:#EADBC8;max-width:30ch}
+.env h1,.env p,.thanks h2,.thanks p{text-shadow:0 1px 2px rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.35)}
+.clip.lift{transform:translateY(-15%);transition:transform 1.4s var(--ease),opacity .6s var(--ease)}
+.vignette.deep{background:linear-gradient(180deg,rgba(18,13,9,.35) 0%,transparent 18%,transparent 36%,rgba(18,13,9,.82) 58%,#120D09 78%)}
+.env h1{font:700 clamp(44px,12.5vw,62px)/.95 var(--display);margin:0 0 10px;letter-spacing:-.01em;text-shadow:0 2px 24px rgba(0,0,0,.5)}
+.env p{margin:0 0 20px;font-size:17px;line-height:1.5;color:#F3E6D6;max-width:30ch}
 .env .btn{width:100%;min-height:58px;font-size:17px}
 .env .btn svg{width:20px;height:20px}
-.env__meta{display:flex;justify-content:center;gap:14px;margin-top:14px;font:400 13px/1.3 var(--ui);color:#BFA990}
+.env__meta{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 12px;margin-top:14px;font:400 13px/1.3 var(--ui);color:#D9C6AE}
 .pulse{animation:pulse 2.4s 1.6s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 8px 22px rgba(120,25,18,.32),0 0 0 0 rgba(210,85,74,.45)}50%{box-shadow:0 8px 22px rgba(120,25,18,.32),0 0 0 14px rgba(210,85,74,0)}}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
@@ -147,11 +152,13 @@ html,body{height:100%;overflow:hidden}
 .err{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#F7E3DE;color:#7E1F19;font:400 14.5px/1.45 var(--ui)}
 .demo{position:absolute;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;font:600 11px/1 var(--ui);letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:999px;background:rgba(18,13,9,.7);color:#E9C9A8;pointer-events:none}
 /* thanks */
-.thanks{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px calc(18px + env(safe-area-inset-bottom));color:#F6EBDD;opacity:0;pointer-events:none;transition:opacity .9s var(--ease);overflow-y:auto}
+.thanks{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;padding:calc(20px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));color:#F6EBDD;opacity:0;pointer-events:none;transition:opacity .9s var(--ease);overflow-y:auto}
 .thanks.on{opacity:1;pointer-events:auto}
-.thanks h2{font:700 clamp(54px,16vw,76px)/.9 var(--display);margin:0 0 12px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
-.thanks p{margin:0 0 14px;color:#EADBC8;max-width:32ch}
-.score{display:inline-flex;align-items:center;gap:12px;margin:4px 0 18px;padding:10px 16px 10px 10px;border-radius:999px;background:rgba(255,247,238,.1);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:600 14.5px/1.2 var(--ui)}
+.thanks h2{font:700 clamp(50px,15vw,72px)/.9 var(--display);margin:0 0 12px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+.thanks p{margin:0 0 16px;color:#F3E6D6;max-width:32ch;font-size:17px;line-height:1.5}
+.thanks .glass{margin-top:auto;margin-bottom:4px}
+.thanks .contact{padding-left:6px}
+.score{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:10px 16px 10px 10px;border-radius:16px;background:rgba(255,247,238,.08);border:1px solid rgba(255,235,210,.1);font:600 14.5px/1.3 var(--ui);color:#F6EBDD}
 .score .sealmark{width:38px;height:38px;font-size:18px}
 .thanks .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .thanks .btn--ghost{color:#EADBC8;box-shadow:inset 0 0 0 1.5px rgba(234,219,200,.35)}
@@ -170,7 +177,7 @@ html,body{height:100%;overflow:hidden}
 
   <section class="env" id="env">
     <div class="env__top">«Тағдыр» · пікір парағы <i></i></div>
-    <div class="env__bot">
+    <div class="env__bot glass">
       <h1>Ұстазға хат</h1>
       <p>Құрметті ұстаз, сізге хат келді. Ішінде роман мен сайт туралы 15 қысқа сұрақ бар.</p>
       <button class="btn pulse" id="openBtn" type="button">Хатты ашу
@@ -475,12 +482,13 @@ html,body{height:100%;overflow:hidden}
   function thanks(fresh) {
     var info = load(SENT) || {}, sc = info.s || score();
     var t = $('thanks');
-    t.innerHTML = '<p class="kick" style="color:#E9C9A8;margin-bottom:12px">Хат мөрленді</p><h2>Рахмет!</h2>' +
+    t.innerHTML = '<div class="glass"><p class="kick" style="color:#E9C9A8;margin-bottom:10px">Хат мөрленді</p><h2>Рахмет!</h2>' +
       '<p>' + (fresh ? 'Жауаптарыңыз жіберілді. Пікіріңіз сайттың келесі нұсқасын жасауға көмектеседі.' : 'Сіз бұл парақты толтырып қойдыңыз. Пікіріңіз үшін рахмет.') + '</p>' +
       '<div class="score"><span class="sealmark">' + sc[0] + '</span>Роман бойынша тест: ' + sc[1] + ' сұрақтан ' + sc[0] + ' дұрыс жауап</div>' +
-      '<div class="row"><a class="btn" href="../">Сайтқа оралу</a>' + (PF.DEMO ? '<button class="btn btn--ghost" type="button" id="again">Қайтадан көру</button>' : '') + '</div>' + contact();
+      '<div class="row"><a class="btn" href="../">Сайтқа оралу</a>' + (PF.DEMO ? '<button class="btn btn--ghost" type="button" id="again">Қайтадан көру</button>' : '') + '</div></div>' + contact();
     if (!vStamp.classList.contains('on')) { vStamp.classList.add('on'); vStamp.preload = 'auto'; vStamp.addEventListener('loadeddata', function () { try { vStamp.currentTime = vStamp.duration - .05; } catch (e) {} }, { once: true }); vStamp.load(); }
-    vLoop.classList.remove('on'); $('vig').style.opacity = 1; $('env').hidden = true; sheet.classList.remove('on');
+    vLoop.classList.remove('on'); $('vig').style.opacity = 1; $('vig').classList.add('deep'); $('env').hidden = true; sheet.classList.remove('on');
+    vStamp.classList.add('lift');
     t.classList.add('on');
     var a = $('again'); if (a) a.addEventListener('click', function () { try { localStorage.removeItem(SENT); localStorage.removeItem(KEY); localStorage.removeItem('tagdyr:demo-uid'); } catch (e) {} location.reload(); });
   }
