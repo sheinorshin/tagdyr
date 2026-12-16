@@ -415,16 +415,25 @@ figure.pic.fail figcaption::before{content:"Сурет жүктелмеді. ";c
 .cmap__legend{font:400 14px/1.3 var(--ui);color:var(--ink2);gap:6px 14px}
 .cmap__legend i{display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid;margin-right:6px;vertical-align:-1px}
 .cmap__wrap{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:start}
-.cmap__map{position:relative;aspect-ratio:16/13;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 45%,#2a1d13 0%,#150f0a 72%)}
-.cmap__map svg{position:absolute;inset:0;width:100%;height:100%}
-.cmap__map line{stroke-width:3;transition:opacity .25s}
-.cmap__map line.dim{opacity:.07}
-.cnode{position:absolute;transform:translate(-50%,-50%);width:6%;padding:0;border:0;background:none;cursor:pointer;text-align:center;transition:opacity .25s;color:#efe4cf}
-.cnode.big{width:9.5%}
-.cnode img{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid var(--ring);background:#0a0705;box-shadow:0 4px 12px #0009}
-.cnode b{display:block;font:600 clamp(9px,.85vw,13px)/1.1 var(--ui);margin-top:3px;text-shadow:0 1px 3px #000,0 0 2px #000}
-.cnode.big b{font-size:clamp(12px,1.3vw,17px)}
-.cnode.dim{opacity:.16}
+.cmap__map{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#150f0a}
+.cmap__scroll{height:min(78vh,820px);overflow:auto;cursor:grab;overscroll-behavior:contain}
+.cmap__scroll.drag{cursor:grabbing;user-select:none}
+.cmap__stage{position:relative;width:2080px;height:1690px;background:radial-gradient(ellipse at 50% 48%,#2a1d13 0%,#150f0a 70%)}
+.cmap__stage svg{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.cmap__stage line{stroke-width:3;transition:opacity .25s}
+.cmap__stage line.dim{opacity:.07}
+.cmap__zoom{position:absolute;top:10px;right:14px;z-index:5;display:flex;gap:6px}
+.cmap__zoom .chip{min-width:40px;font-size:20px;line-height:1;padding:6px 10px;background:#140d07e6}
+.cnode{position:absolute;z-index:2;transform:translate(-50%,-50%);width:62px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .25s;color:#efe4cf}
+.cnode.big{width:100px}
+.cnode img{display:block;width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid var(--ring);background:#0a0705;box-shadow:0 4px 12px #0009;-webkit-user-drag:none}
+.cnode b{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);width:max-content;max-width:128px;font:700 13px/1.2 var(--ui);text-align:center;background:#140d07e0;padding:2px 7px;border-radius:7px;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none}
+.cnode.big b{max-width:200px;font-size:17px}
+.cnode.dim{opacity:.22;z-index:1}
+.cnode.dim b{display:none}
+.cnode.dim:hover{opacity:1;z-index:4}
+.cnode.dim:hover b{display:block}
+.cnode.sel{z-index:3}
 .cnode.sel img{box-shadow:0 0 0 4px var(--accent,#d39a5c),0 4px 12px #0009}
 .cnode:focus-visible{outline:2px solid #d39a5c;outline-offset:3px;border-radius:8px}
 .cmap__card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;position:sticky;top:72px}

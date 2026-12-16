@@ -222,15 +222,36 @@
         return '<button class="chip" data-tie="' + k + '" aria-pressed="true"><i style="border-top:3px ' + (TIE[k][2] ? 'dashed' : 'solid') + ' ' + TIE[k][1] + '"></i>' + TIE[k][0] + '</button>';
       }).join('') + '</div>' +
       '<div class="cmap__bar cmap__legend">' + D.groups.map(function (g) { return '<span><i style="border-color:' + GCOL[g.id] + '"></i>' + esc(g.name) + '</span>'; }).join('') + '</div>' +
-      '<div class="cmap__wrap"><div class="cmap__map" id="cmap"><svg viewBox="0 0 1600 1300" preserveAspectRatio="none" aria-hidden="true">' +
+      '<div class="cmap__wrap"><div class="cmap__map" id="cmap"><div class="cmap__zoom"><button class="chip" data-zoom="-1" aria-label="Кішірейту">−</button><button class="chip" data-zoom="1" aria-label="Үлкейту">+</button></div><div class="cmap__scroll" id="cmapscroll"><div class="cmap__stage" id="cmapstage"><svg viewBox="0 0 2080 1690" aria-hidden="true">' +
       MAP.ties.map(function (e, i) {
         var a = P[e[0]], b = P[e[1]];
-        return '<line data-i="' + i + '" x1="' + a[0] * 16 + '" y1="' + a[1] * 13 + '" x2="' + b[0] * 16 + '" y2="' + b[1] * 13 + '" stroke="' + TIE[e[2]][1] + '" stroke-dasharray="' + TIE[e[2]][2] + '"/>';
+        return '<line data-i="' + i + '" x1="' + a[0] * 20.8 + '" y1="' + a[1] * 16.9 + '" x2="' + b[0] * 20.8 + '" y2="' + b[1] * 16.9 + '" stroke="' + TIE[e[2]][1] + '" stroke-dasharray="' + TIE[e[2]][2] + '"/>';
       }).join('') + '</svg>' +
       D.chars.map(function (c) {
         var p = P[c.id]; if (!p) return '';
         return '<button class="cnode' + (c.id === 'demezhan' ? ' big' : '') + '" data-node="' + c.id + '" style="left:' + p[0] + '%;top:' + p[1] + '%;--ring:' + GCOL[c.group] + '"><img src="' + fig(c.id) + '" alt="" loading="lazy"><b>' + esc(c.name) + '</b></button>';
-      }).join('') + '</div><aside class="cmap__card" id="cmapcard" aria-live="polite"></aside></div></section>';
+      }).join('') + '</div></div></div><aside class="cmap__card" id="cmapcard" aria-live="polite"></aside></div></section>';
+  }
+  var mapZ = 1, ZS = [.5, .65, .8, 1, 1.25], mapDrag = 0;
+  function mapCenter(id, zoomOnly) {
+    var sc = document.getElementById('cmapscroll'), st = document.getElementById('cmapstage'); if (!sc) return;
+    var cx = (sc.scrollLeft + sc.clientWidth / 2) / (2080 * mapZ), cy = (sc.scrollTop + sc.clientHeight / 2) / (1690 * mapZ);
+    if (!zoomOnly) { var p = MAP.pos[id]; cx = p[0] / 100; cy = p[1] / 100; }
+    st.style.zoom = mapZ;
+    sc.scrollLeft = cx * 2080 * mapZ - sc.clientWidth / 2; sc.scrollTop = cy * 1690 * mapZ - sc.clientHeight / 2;
+  }
+  var mapP = null;
+  window.addEventListener('pointermove', function (e) {
+    if (!mapP) return; var dx = e.clientX - mapP.x, dy = e.clientY - mapP.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) { mapDrag = 1; mapP.sc.classList.add('drag'); }
+    if (mapDrag) { mapP.sc.scrollLeft = mapP.l - dx; mapP.sc.scrollTop = mapP.t - dy; e.preventDefault(); }
+  });
+  window.addEventListener('pointerup', function () { if (!mapP) return; mapP.sc.classList.remove('drag'); mapP = null; setTimeout(function () { mapDrag = 0; }, 0); });
+  function mapPan() {
+    var sc = document.getElementById('cmapscroll'); if (!sc) return;
+    sc.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button) return; mapDrag = 0; mapP = { sc: sc, x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop }; });
+    sc.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    mapCenter(mapSel);
   }
   function mapTies(id) { return MAP.ties.filter(function (e) { return (e[0] === id || e[1] === id) && mapOn[e[2]]; }); }
   function mapDraw() {
@@ -540,7 +561,7 @@
     closeLayers();
     main.innerHTML = html;
     initAnims();
-    mapDraw();
+    mapDraw(); mapPan();
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     document.title = (r === '' ? '«Тағдыр» — Қабдеш Жұмаділов романы' : title + ' — «Тағдыр»');
     document.querySelectorAll('[data-r]').forEach(function (a) {
@@ -573,7 +594,8 @@
     if (t.hasAttribute('data-a')) { quizAnswer(t); return; }
     if (t.hasAttribute('data-qnext')) { Q.i++; main.innerHTML = quizView(); window.scrollTo(0, 0); var f = main.querySelector('.opt'); if (f) f.focus({ preventScroll: true }); return; }
     if (t.hasAttribute('data-g')) { filterGroup(t.getAttribute('data-g')); return; }
-    if (t.hasAttribute('data-node')) { mapSel = t.getAttribute('data-node'); mapDraw(); return; }
+    if (t.hasAttribute('data-node')) { if (mapDrag) return; mapSel = t.getAttribute('data-node'); mapDraw(); return; }
+    if (t.hasAttribute('data-zoom')) { var zi = ZS.indexOf(mapZ) + (+t.getAttribute('data-zoom')); if (zi >= 0 && zi < ZS.length) { mapZ = ZS[zi]; mapCenter(mapSel, 1); } return; }
     if (t.hasAttribute('data-tie')) { var k = t.getAttribute('data-tie'); mapOn[k] = !mapOn[k]; t.setAttribute('aria-pressed', !!mapOn[k]); mapDraw(); return; }
     if (t.hasAttribute('data-dp')) { filterDebates(+t.getAttribute('data-dp')); return; }
     if (t.tagName === 'A') {
