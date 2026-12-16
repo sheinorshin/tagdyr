@@ -206,10 +206,62 @@
   function pdots(c) {
     return '<span class="pcard__parts">' + Object.keys(c.parts).map(function (k) { return '<span class="pdot p' + k + '">' + ROMAN[k] + '</span>'; }).join('') + '</span>';
   }
+
+  /* ---- character map: carved figures, ties, a card for the chosen one ---- */
+  var MAP = window.TDMAP || null;
+  function fig(id) { return 'assets/figs/' + id + '.jpg'; }
+  var TIE = { fam: ['Туыс', '#e6bf62', ''], fr: ['Дос, ұстаз', '#8fc08a', ''], foe: ['Қас, бәсекелес', '#d85a48', '14 10'], job: ['Қызмет, бағыну', '#9fb3c8', '4 8'], meet: ['Кездесу', '#b9a88e', '2 7'] };
+  var GCOL = { otbasy: '#d39a5c', tortuyl: '#d8c38a', korshi: '#8fb58a', ulyq: '#c4574a', qala: '#6f97c4', tarih: '#a58bc4' };
+  var mapSel = 'demezhan', mapOn = { fam: 1, fr: 1, foe: 1, job: 1, meet: 1 };
+  function charMap() {
+    if (!MAP) return '';
+    var P = MAP.pos;
+    return '<section class="cmap" aria-label="Кейіпкерлер картасы"><h2>Кейіпкерлер картасы</h2>' +
+      '<p class="cmap__hint">Кейіпкерді басыңыз: басқалары күңгірттеніп, оның байланыстары мен қысқаша сипаттамасы шығады. Шеңбер түсі — топ, сызық түсі — байланыс түрі.</p>' +
+      '<div class="cmap__bar" role="group" aria-label="Байланыс түрлері">' + Object.keys(TIE).map(function (k) {
+        return '<button class="chip" data-tie="' + k + '" aria-pressed="true"><i style="border-top:3px ' + (TIE[k][2] ? 'dashed' : 'solid') + ' ' + TIE[k][1] + '"></i>' + TIE[k][0] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="cmap__bar cmap__legend">' + D.groups.map(function (g) { return '<span><i style="border-color:' + GCOL[g.id] + '"></i>' + esc(g.name) + '</span>'; }).join('') + '</div>' +
+      '<div class="cmap__wrap"><div class="cmap__map" id="cmap"><svg viewBox="0 0 1600 1300" preserveAspectRatio="none" aria-hidden="true">' +
+      MAP.ties.map(function (e, i) {
+        var a = P[e[0]], b = P[e[1]];
+        return '<line data-i="' + i + '" x1="' + a[0] * 16 + '" y1="' + a[1] * 13 + '" x2="' + b[0] * 16 + '" y2="' + b[1] * 13 + '" stroke="' + TIE[e[2]][1] + '" stroke-dasharray="' + TIE[e[2]][2] + '"/>';
+      }).join('') + '</svg>' +
+      D.chars.map(function (c) {
+        var p = P[c.id]; if (!p) return '';
+        return '<button class="cnode' + (c.id === 'demezhan' ? ' big' : '') + '" data-node="' + c.id + '" style="left:' + p[0] + '%;top:' + p[1] + '%;--ring:' + GCOL[c.group] + '"><img src="' + fig(c.id) + '" alt="" loading="lazy"><b>' + esc(c.name) + '</b></button>';
+      }).join('') + '</div><aside class="cmap__card" id="cmapcard" aria-live="polite"></aside></div></section>';
+  }
+  function mapTies(id) { return MAP.ties.filter(function (e) { return (e[0] === id || e[1] === id) && mapOn[e[2]]; }); }
+  function mapDraw() {
+    var box = document.getElementById('cmap'); if (!box) return;
+    var t = mapTies(mapSel), near = {}; near[mapSel] = 1;
+    t.forEach(function (e) { near[e[0]] = 1; near[e[1]] = 1; });
+    box.querySelectorAll('line').forEach(function (l) {
+      var e = MAP.ties[+l.getAttribute('data-i')];
+      l.style.display = mapOn[e[2]] ? '' : 'none';
+      l.classList.toggle('dim', !(e[0] === mapSel || e[1] === mapSel));
+    });
+    box.querySelectorAll('.cnode').forEach(function (n) {
+      var id = n.getAttribute('data-node');
+      n.classList.toggle('dim', !near[id]); n.classList.toggle('sel', id === mapSel);
+      n.setAttribute('aria-pressed', id === mapSel);
+    });
+    var c = CH[mapSel], g = GROUP[c.group];
+    document.getElementById('cmapcard').innerHTML = '<img src="' + fig(c.id) + '" alt="" class="cmap__fig"><h3>' + esc(c.name) + '</h3>' +
+      '<span class="cmap__grp" style="background:' + GCOL[c.group] + '">' + esc(g.name) + '</span><p>' + esc(c.short) + '</p>' +
+      (c.first < 9999 ? '<p class="cmap__pg">Алғаш көрінуі: ' + c.first + '-бет</p>' : '') +
+      '<a class="btn" href="#k-' + c.id + '">Толығырақ</a>' +
+      '<ul>' + (t.map(function (e) {
+        var o = CH[e[0] === mapSel ? e[1] : e[0]];
+        return '<li><a href="#k-' + o.id + '">' + esc(o.name) + '</a><span style="color:' + TIE[e[2]][1] + '">' + TIE[e[2]][0] + '</span>' + esc(e[3]) + '</li>';
+      }).join('') || '<li>Байланыс жоқ</li>') + '</ul>';
+  }
   function charsPage(sub) {
     var active = GROUP[sub] ? sub : 'all';
     return '<p class="kicker">Романдағы адамдар</p><h1>Кейіпкерлер</h1>' +
       '<p class="lead">' + esc(D.charsIntro) + '</p>' +
+      charMap() +
       '<div class="field" role="search" style="margin:16px 0 12px">' + icon('search') +
       '<input id="cq" type="search" placeholder="Кейіпкерді іздеу" aria-label="Кейіпкер іздеу" autocomplete="off"></div>' +
       '<div class="subnav" role="toolbar" aria-label="Топтар"><button class="chip" data-g="all" aria-pressed="' + (active === 'all') + '">Барлығы</button>' +
@@ -218,8 +270,8 @@
         var list = D.chars.filter(function (c) { return c.group === g.id; });
         return '<section class="grp" data-grp="' + g.id + '"' + (active !== 'all' && active !== g.id ? ' hidden' : '') + '>' +
           '<div class="ghead"><h2>' + esc(g.name) + '</h2><p>' + esc(g.desc) + '</p></div><div class="pgrid">' + list.map(function (c) {
-            return '<a class="pcard" href="#k-' + c.id + '" data-s="' + esc(c.s) + '"><span class="pcard__top"><span class="pcard__name">' + esc(c.name) + '</span>' +
-              (c.hist ? '<span class="badge">Тарихи тұлға</span>' : '') + '</span><span class="pcard__role">' + esc(c.short) + '</span>' + pdots(c) + '</a>';
+            return '<a class="pcard pcard--pic" href="#k-' + c.id + '" data-s="' + esc(c.s) + '"><img class="pcard__pic" src="' + fig(c.id) + '" alt="" loading="lazy" width="64" height="64"><span class="pcard__body"><span class="pcard__top"><span class="pcard__name">' + esc(c.name) + '</span>' +
+              (c.hist ? '<span class="badge">Тарихи тұлға</span>' : '') + '</span><span class="pcard__role">' + esc(c.short) + '</span>' + pdots(c) + '</span></a>';
           }).join('') + '</div></section>';
       }).join('') + '</div><p class="empty" id="cempty" hidden>Ештеңе табылмады.</p>' +
       '<p class="note" style="margin-top:22px"><span class="badge">Тарихи тұлға</span> — ' + esc(D.histNote) + '</p>';
@@ -245,7 +297,7 @@
     var prev = D.chars[idx - 1], next = D.chars[idx + 1];
     var html = '<nav class="crumbs" aria-label="Жол"><a href="#keyipkerler">Кейіпкерлер</a><span>›</span><a href="#keyipkerler/' + g.id + '">' + esc(g.name) + '</a></nav>' +
       '<div class="two"><article>' +
-      '<p class="kicker">' + esc(g.name) + '</p><h1>' + esc(c.name) + '</h1>' +
+      '<p class="kicker">' + esc(g.name) + '</p><div class="khead"><img class="kfig" src="' + fig(c.id) + '" alt="' + esc(c.name) + ': ойылған мүсін" width="120" height="120"><h1>' + esc(c.name) + '</h1></div>' +
       (c.hist ? '<p><span class="badge">Тарихи тұлға</span></p>' : '') +
       '<dl class="meta">' +
       (c.aliases.length ? '<dt>Басқа атаулары</dt><dd>' + c.aliases.map(esc).join(', ') + '</dd>' : '') +
@@ -488,6 +540,7 @@
     closeLayers();
     main.innerHTML = html;
     initAnims();
+    mapDraw();
     main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
     document.title = (r === '' ? '«Тағдыр» — Қабдеш Жұмаділов романы' : title + ' — «Тағдыр»');
     document.querySelectorAll('[data-r]').forEach(function (a) {
@@ -520,6 +573,8 @@
     if (t.hasAttribute('data-a')) { quizAnswer(t); return; }
     if (t.hasAttribute('data-qnext')) { Q.i++; main.innerHTML = quizView(); window.scrollTo(0, 0); var f = main.querySelector('.opt'); if (f) f.focus({ preventScroll: true }); return; }
     if (t.hasAttribute('data-g')) { filterGroup(t.getAttribute('data-g')); return; }
+    if (t.hasAttribute('data-node')) { mapSel = t.getAttribute('data-node'); mapDraw(); return; }
+    if (t.hasAttribute('data-tie')) { var k = t.getAttribute('data-tie'); mapOn[k] = !mapOn[k]; t.setAttribute('aria-pressed', !!mapOn[k]); mapDraw(); return; }
     if (t.hasAttribute('data-dp')) { filterDebates(+t.getAttribute('data-dp')); return; }
     if (t.tagName === 'A') {
       var href = t.getAttribute('href') || '';
