@@ -214,7 +214,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
     }).join('') + '</div>';
   }
   function del(b) {
-    var id = b.getAttribute('data-del'), all = id === '*';
+    var id = b.getAttribute('data-del'), all = id === '*' || id === 'old';
     if (!b.classList.contains('sure')) {
       b.classList.add('sure'); b.dataset.t = b.textContent;
       b.textContent = all ? 'Иә, бәрін біржола өшіру' : 'Иә, біржола өшіру';
@@ -222,8 +222,9 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
       return;
     }
     b.disabled = true; b.textContent = 'Өшірілуде…';
-    db.put('surveys/' + Q.sid + '/resp' + (all ? '' : '/' + id), null)
-      .then(function () { if (all) data = {}; else delete data[id]; draw(); },
+    var ids = id === '*' ? rows().map(function (r) { return r._id; }) : id === 'old' ? allRows().filter(function (r) { return (r.v || 1) !== VER; }).map(function (r) { return r._id; }) : [id];
+    Promise.all(ids.map(function (k) { return db.put('surveys/' + Q.sid + '/resp/' + k, null); }))
+      .then(function () { ids.forEach(function (k) { delete data[k]; }); draw(); },
         function () { b.disabled = false; b.classList.remove('sure'); b.textContent = 'Өшіру сәтсіз болды, қайта басыңыз'; });
   }
   function subj(r) { return r.subj != null && Q.subjects[r.subj] ? esc(Q.subjects[r.subj]) + ' · ' : ''; }
@@ -233,27 +234,29 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
     function avg(id) { var g = R.filter(function (r) { return r[id] >= 1 && r[id] <= 5; }); return g.length ? (g.reduce(function (a, r) { return a + r[id]; }, 0) / g.length).toFixed(1).replace('.', ',') : '–'; }
     function top(id) { var q = Q.q.filter(function (x) { return x.id === id; })[0], best = -1, bn = 0, g = R.filter(function (r) { return r[id]; }); if (!q) return ['–', 0];
       q.o.forEach(function (t, i) { var k = g.filter(function (r) { return r[id][i]; }).length; if (k > bn) { bn = k; best = i; } }); return best < 0 ? ['–', 0] : [q.o[best], pct(bn, g.length)]; }
-    var m3 = top('q3'), m9 = top('q9');
+    var opens = Q.q.filter(function (q) { return q.type === 'open'; }), txt = [], full = 0;
+    R.forEach(function (r) { var k = 0; opens.forEach(function (q) { var v = r[q.id]; if (typeof v === 'string' && v.trim()) { txt.push(v); k++; } }); if (k === opens.length) full++; });
+    var words = txt.length ? Math.round(txt.reduce(function (a, v) { return a + v.trim().split(/\s+/).length; }, 0) / txt.length) : 0;
     var sc = Q.subjects.map(function (t, i) { return { t: t, n: R.filter(function (r) { return r.subj === i; }).length }; });
     var h = (PF.DEMO ? '<span class="demo">Алдын ала көрініс · үлгі деректер осы браузерде</span>' : '') +
       '<header class="hd"><div><p class="kick">«Тағдыр» · пікір парағы</p><h1>Мұғалімдер не дейді</h1>' +
       '<p><span class="live' + (status === 'live' ? ' on' : '') + '"><i></i>' + (status === 'live' ? 'Жаңа жауаптар өзі қосылады' : status === 'denied' ? 'Сілтеме жарамсыз' : 'Қосылуда…') + '</span>' + (n ? ' · соңғы жауап: ' + when(R[0].t) : '') + '</p></div>' +
       '<div class="tools"><button class="btn btn--ghost" type="button" id="out">Шығу</button><a class="qrcard" href="qr.html" target="_blank" rel="noopener">' + QR + '<span><b>QR кодты экранға шығару</b><span>Сауалнама сілтемесі үлкен экранда ашылады</span></span></a></div></header>' +
       '<div class="kpis"><div class="kpi red"><b>' + n + '</b><span>мұғалім жауап берді</span></div>' +
-      '<div class="kpi"><b>' + avg('q1') + '</b><span>оқушылар романның тарихын өз бетімен түсінеді, орташа баға 5-тен</span></div>' +
-      '<div class="kpi"><b class="txt">' + esc(m3[0]) + '</b><span>ең көп таңдалған әдіс' + (m3[1] ? ', ' + m3[1] + '%' : '') + '</span></div>' +
-      '<div class="kpi"><b class="txt">' + esc(m9[0]) + '</b><span>сабаққа ең көп сұралған қосымша' + (m9[1] ? ', ' + m9[1] + '%' : '') + '</span></div></div>' +
-      (old ? '<p class="oldnote">Сауалнаманың бұрынғы, 15 сұрақтық нұсқасына берілген ' + old + ' жауап бұл есепке кірмейді. Төмендегі «Барлық жауаптарды өшіру» батырмасы оларды да өшіреді.</p>' : '') +
+      '<div class="kpi"><b>' + full + '</b><span>барлық ' + opens.length + ' сұраққа жауап берді</span></div>' +
+      '<div class="kpi"><b>' + txt.length + '</b><span>жазбаша жауап барлығы</span></div>' +
+      '<div class="kpi"><b>' + (words || '–') + '</b><span>бір жауаптың орташа ұзындығы, сөз</span></div></div>' +
+      (old ? '<div class="oldnote"><p style="margin:0 0 10px">Сауалнаманың бұрынғы нұсқаларына берілген ' + old + ' жауап сақтаулы, бірақ бұл есепке кірмейді.</p><button class="btn btn--ghost danger" type="button" data-del="old">Ескі жауаптарды өшіру</button></div>' : '') +
       '<div class="subj">' + sc.map(function (x) { return '<span>' + esc(x.t) + ': ' + x.n + '</span>'; }).join('') + '<span>Пәнін көрсетпеген: ' + R.filter(function (r) { return r.subj == null; }).length + '</span></div>' +
       '<div class="tools" style="margin-bottom:6px"><button class="btn btn--ghost" type="button" id="csv"' + (n ? '' : ' disabled') + '>Excel үшін жүктеу (CSV)</button>' +
       (PF.DEMO ? '<button class="btn btn--ghost" type="button" id="seed">Үлгі жауаптар қосу</button>' : '') + '</div>';
     Q.parts.forEach(function (p, pi) {
-      h += '<h2 class="part"><small>' + (pi + 1) + '-бөлім</small>' + esc(p.title) + '</h2><div class="grid">';
+      h += '<h2 class="part">' + (Q.parts.length > 1 ? '<small>' + (pi + 1) + '-бөлім</small>' : '<small>Сұрақтар</small>') + esc(p.title) + '</h2><div class="grid">';
       Q.q.forEach(function (q, i) { if (i + 1 >= p.from && i + 1 <= p.to) h += card(q, i + 1, R); });
       h += '</div>';
     });
     h += '<h2 class="part"><small>Әр мұғалім</small>Жеке жауаптар</h2>' + people(R) +
-      (n || old ? '<div class="tools" style="margin-top:14px"><button class="btn btn--ghost danger" type="button" data-del="*">Барлық жауаптарды өшіру</button></div>' : '');
+      (n ? '<div class="tools" style="margin-top:14px"><button class="btn btn--ghost danger" type="button" data-del="*">Барлық жауаптарды өшіру</button></div>' : '');
     app.innerHTML = h + FOOT;
     app.querySelectorAll('details[data-id]').forEach(function (d) { d.open = !!openIds[d.dataset.id]; d.addEventListener('toggle', function () { openIds[d.dataset.id] = d.open; }); });
     app.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { del(b); }; });
@@ -285,7 +288,7 @@ button.danger.sure{background:var(--seal);color:#fff;border-color:var(--seal)}
   }
   function seed() {
     var pick = function (n) { return Math.floor(Math.random() * n); };
-    var texts = ['Әр бөлімнен кейін оқушылар кейіпкердің атынан қысқа хат жазса, оқиғаны жақсы түсінеді.', 'Карта мен уақыт сызығы бірге тұрғаны ұнады, оқушылар шекараның қалай өзгергенін бірден көрді.', 'Оқушылар телефонмен өздері ашып, белсенді болды.', 'Анимацияларды көруге уақыт көп кетті, сабақ 45 минутқа сыймай қалды.', 'Кейбір бөлімдерде мәтін көп, қысқартуға болады.', 'Топқа бөліп, әр топқа бір кейіпкер берген дұрыс.', 'Сыныпта интернет баяу болды, бейнелер кешігіп ашылды.']
+    var texts = ['Роман екі империяның арасында қалған елдің тағдырын көрсетеді, сондықтан бүгінгі жастар үшін маңызды.', 'Тарихи роман өткенді жүрекпен ұғынуға көмектеседі.', 'Елін сүю, жауапкершілік, бірлік: романның басты тағылымы осы.', 'Мұхтар Әуезовтің «Абай жолы» романын ұсынар едім.', 'Кітап клубтарын ашып, оқығанын талқылауға уақыт беру керек.', 'Әр сабақ басында бес минут кітап туралы әңгіме жасаған пайдалы.', 'Ата-ана өзі кітап оқыса, бала да оқиды.']
     var jobs = [];
     for (var k = 0; k < 9; k++) {
       var r = { v: VER, t: Date.now() - pick(36e5 * 30), subj: pick(4) === 3 ? undefined : pick(3) };

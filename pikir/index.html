@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#120D09">
 <title>Ұстазға хат · «Тағдыр» пікір парағы</title>
-<meta name="description" content="«Тағдыр» романы мен сайтпен өткен сабақ туралы мұғалімдердің пікір парағы: 10 қысқа сұрақ.">
+<meta name="description" content="«Кітап оқуды насихаттау» тақырыбындағы сұхбат: «Тағдыр» романы мен кітап оқу туралы 5 сұрақ.">
 <link rel="preload" href="../assets/fonts/cormorant-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/ptserif-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/golos-600.woff2" as="font" type="font/woff2" crossorigin>
@@ -84,6 +84,7 @@ html,body{height:100%;overflow:hidden}
   box-shadow:0 1px 0 rgba(255,255,255,.6),0 14px 34px rgba(60,35,10,.28),0 0 0 6px var(--card),0 0 0 7px var(--line)}
 .plate video,.plate img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cover h2{font:700 40px/1 var(--display);margin:4px 0 10px}
+.cover h2.long{font-size:29px;line-height:1.08}
 .cover p{color:var(--ink2);margin:0 0 6px}
 .cover .num{font:700 86px/.8 var(--display);color:var(--seal);opacity:.16;position:absolute;right:20px;top:-4px;pointer-events:none}
 
@@ -179,10 +180,10 @@ html,body{height:100%;overflow:hidden}
     <div class="env__top">«Тағдыр» · пікір парағы <i></i></div>
     <div class="env__bot glass">
       <h1>Ұстазға хат</h1>
-      <p>Құрметті ұстаз, сізге хат келді. Ішінде роман мен сабақ туралы 10 қысқа сұрақ бар.</p>
+      <p>Құрметті ұстаз, сізге хат келді. Ішінде «Тағдыр» романы мен кітап оқу туралы 5 сұрақ бар.</p>
       <button class="btn pulse" id="openBtn" type="button">Хатты ашу
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9 6 9-6"/><rect x="3" y="5" width="18" height="14" rx="2"/></svg></button>
-      <div class="env__meta"><span>3 минут</span><span>·</span><span>Аты-жөні сұралмайды</span></div>
+      <div class="env__meta"><span>5–10 минут</span><span>·</span><span>Аты-жөні сұралмайды</span></div>
     </div>
   </section>
 
@@ -313,9 +314,9 @@ html,body{height:100%;overflow:hidden}
       '<p class="kick" style="margin-top:14px">«Тағдыр» · Қабдеш Жұмаділов</p>' +
       '<h2 class="dear">Құрметті ұстаз!</h2>' +
       '<div class="letter">' +
-      '<p>Сіз «Тағдыр» романына арналған сайтты көрдіңіз: Шәуешек диорамасы, 1865 жылғы қоршау, шекара картасы, кейіпкерлер мен талқылау клубы.</p>' +
-      '<p>Енді сіздің пікіріңіз керек. Алғашқы алты сұрақ романды оқушыға қалай жеткізу туралы: не қиын, қай әдіс көмектеседі. Қалған төртеуі сайтпен өткен сабақтың форматы туралы. Дұрыс не бұрыс жауап жоқ, тек сіздің ойыңыз.</p>' +
-      '<div class="facts"><span>' + N + ' сұрақ</span><span>3 минут</span><span>Аты-жөні сұралмайды</span></div>' +
+      '<p>Бұл хат «Кітап оқуды насихаттау» тақырыбындағы сұхбатқа арналған. Қабдеш Жұмаділовтің «Тағдыр» романы мен кітап оқу туралы ойыңызды білгіміз келеді.</p>' +
+      '<p>Бес сұрақтың бәріне еркін жауап жазасыз. Дұрыс не бұрыс жауап жоқ, тек сіздің ойыңыз.</p>' +
+      '<div class="facts"><span>' + N + ' сұрақ</span><span>5–10 минут</span><span>Аты-жөні сұралмайды</span></div>' +
       '<div class="sign"><span class="sealmark">Т</span><span><b>Айсұлу Карабаева</b><small>сайтты дайындаған</small></span></div>' +
       '</div>' +
       '<p class="label">Сіз қай пәннен сабақ бересіз? Міндетті емес.</p><div class="chips" id="subj"></div>';
@@ -331,8 +332,8 @@ html,body{height:100%;overflow:hidden}
     p.innerHTML =
       '<div class="plate"><video muted playsinline loop autoplay preload="metadata" poster="' + src + '.jpg"><source src="' + src + '.mp4" type="video/mp4"></video></div>' +
       '<div class="cover" style="position:relative"><span class="num">' + ['I', 'II'][s.i] + '</span>' +
-      '<p class="kick">' + (s.i + 1) + '-бөлім · ' + (s.p.to - s.p.from + 1) + ' сұрақ</p>' +
-      '<h2>' + esc(s.p.title) + '</h2><p>' + esc(s.p.sub) + '</p></div>';
+      '<p class="kick">' + (Q.parts.length > 1 ? (s.i + 1) + '-бөлім · ' : '') + (s.p.to - s.p.from + 1) + ' сұрақ</p>' +
+      '<h2' + (s.p.title.length > 40 ? ' class="long"' : '') + '>' + esc(s.p.title) + '</h2><p>' + esc(s.p.sub) + '</p></div>';
   }
   var TYPE = { quiz: 'Бір дұрыс жауап', single: 'Бір жауап', multi: 'Бірнеше жауап', scale: '1-ден 5-ке дейін', open: 'Еркін жауап' };
   var RING = 'M12 8 C 38 1, 120 2, 180 3 S 296 5, 298 26 S 270 54, 160 55 S 8 54, 4 32 S 12 6, 40 4';
@@ -483,7 +484,7 @@ html,body{height:100%;overflow:hidden}
     var info = load(SENT) || {}, sc = info.s || score();
     var t = $('thanks');
     t.innerHTML = '<div class="glass"><p class="kick" style="color:#E9C9A8;margin-bottom:10px">Хат мөрленді</p><h2>Рахмет!</h2>' +
-      '<p>' + (fresh ? 'Жауаптарыңыз жіберілді. Пікіріңіз сайттың келесі нұсқасын жасауға көмектеседі.' : 'Сіз бұл парақты толтырып қойдыңыз. Пікіріңіз үшін рахмет.') + '</p>' +
+      '<p>' + (fresh ? 'Жауаптарыңыз жіберілді. Ойыңызбен бөліскеніңіз үшін рахмет.' : 'Сіз бұл парақты толтырып қойдыңыз. Пікіріңіз үшін рахмет.') + '</p>' +
       (sc[1] ? '<div class="score"><span class="sealmark">' + sc[0] + '</span>Роман бойынша тест: ' + sc[1] + ' сұрақтан ' + sc[0] + ' дұрыс жауап</div>' : '') +
       '<div class="row"><a class="btn" href="../">Сайтқа оралу</a>' + (PF.DEMO ? '<button class="btn btn--ghost" type="button" id="again">Қайтадан көру</button>' : '') + '</div></div>' + contact();
     if (!vStamp.classList.contains('on')) { vStamp.classList.add('on'); vStamp.preload = 'auto'; vStamp.addEventListener('loadeddata', function () { try { vStamp.currentTime = vStamp.duration - .05; } catch (e) {} }, { once: true }); vStamp.load(); }
